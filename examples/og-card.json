@@ -16,7 +16,7 @@
             {
               "type": "div",
               "props": {
-                "style": { "display": "flex", "alignItems": "center", "gap": 16, "fontSize": 28, "fontWeight": 700 },
+                "style": { "display": "flex", "alignItems": "center", "gap": 16, "fontSize": 28, "fontWeight": 500 },
                 "children": [
                   {
                     "type": "svg",
@@ -50,7 +50,7 @@
             {
               "type": "div",
               "props": {
-                "style": { "fontSize": 76, "fontWeight": 700, "lineHeight": 1.05, "letterSpacing": "-0.03em", "textWrap": "balance" },
+                "style": { "fontSize": 76, "fontWeight": 500, "lineHeight": 1.05, "letterSpacing": "-0.03em", "textWrap": "balance" },
                 "children": "How we cut image rendering from 900 ms to 12 ms"
               }
             },
@@ -75,7 +75,7 @@
               "props": {
                 "style": { "display": "flex", "flexDirection": "column" },
                 "children": [
-                  { "type": "span", "props": { "style": { "fontWeight": 700 }, "children": "Emma Clarke" } },
+                  { "type": "span", "props": { "style": { "fontWeight": 500 }, "children": "Emma Clarke" } },
                   { "type": "span", "props": { "style": { "color": "#94a3b8" }, "children": "14 March · 8 min read" } }
                 ]
               }

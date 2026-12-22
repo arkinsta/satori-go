@@ -99,11 +99,11 @@ func Poster(p Content) *satori.Node {
 	}
 	return canvas(t, p.Title, style{"justifyContent": "space-between", "padding": "52px 50px"},
 		div(style{"position": "absolute", far: 70, "bottom": -150, "width": 420, "height": 420, "borderRadius": "50%", "backgroundColor": accent}),
-		div(style{"position": "relative", "display": "flex", "justifyContent": "space-between", "alignItems": "center", "fontWeight": 700},
+		div(style{"position": "relative", "display": "flex", "justifyContent": "space-between", "alignItems": "center", "fontWeight": 500},
 			orEmpty(brand(p.Site, p.Logo, 30)), text(p.Date, clamp(1, style{"maxWidth": 460}))),
 		div(style{"position": "relative", "display": "flex", "flexDirection": "column"},
 			div(title, p.Title),
-			text(p.Text, clamp(2, style{"marginTop": 30, "fontSize": 32, "lineHeight": 1.3, "fontWeight": 700, "maxWidth": 620}))),
+			text(p.Text, clamp(2, style{"marginTop": 30, "fontSize": 32, "lineHeight": 1.3, "fontWeight": 500, "maxWidth": 620}))),
 	)
 }
 
@@ -274,7 +274,7 @@ func Chart(p Content) *satori.Node {
 			orEmpty(text(p.Label, clamp(1, style{"fontSize": 32, "color": t.Muted, "maxWidth": 640}))), brand(p.Site, p.Logo, 28)),
 		div(style{"position": "relative", "display": "flex", "alignItems": "flex-end", "gap": 32, "marginTop": 12},
 			div(heading(t, p.Title, 190, 72, 720, 1), p.Title),
-			text(p.Text, clamp(3, style{"fontSize": 28, "color": t.Accent, "fontWeight": 700, "lineHeight": 1.3, "maxWidth": 320, "marginBottom": 26}))),
+			text(p.Text, clamp(3, style{"fontSize": 28, "color": t.Accent, "fontWeight": 500, "lineHeight": 1.3, "maxWidth": 320, "marginBottom": 26}))),
 	)
 }
 

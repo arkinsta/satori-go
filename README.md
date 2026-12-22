@@ -1,8 +1,8 @@
 # satori-go
 
-HTML and CSS to SVG and PNG images in Go, without Node.js, a browser or cgo. It's a port of Vercel's [Satori](https://github.com/vercel/satori), made for Open Graph cards and other images that a server generates.
+![satori-go by arkinsta: beautiful images, straight from Go](examples/output/banner.png)
 
-![A rendered Open Graph card](examples/output/og-card.png)
+HTML and CSS to SVG and PNG images in Go, without Node.js, a browser or cgo. It's a port of Vercel's [Satori](https://github.com/vercel/satori), made for Open Graph cards and other images that a server generates.
 
 - Flexbox, grid, block and inline layout, with the same layout and text-shaping engines as Satori 0.67
 - Gradients, shadows, borders, transforms, masks, clip paths, filters, inline SVG, emoji, right-to-left text

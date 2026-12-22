@@ -73,7 +73,7 @@ func Ticket(p Content) *satori.Node {
 			"position": "absolute", "top": 60, far: 96, "width": 380, "height": 510, "borderRadius": 30, "backgroundColor": t.Accent, "color": ink,
 			"transform": "rotate(5deg)", "display": "flex", "flexDirection": "column", "padding": 36, "boxSizing": "border-box", "overflow": "hidden",
 		},
-			div(style{"display": "flex", "justifyContent": "space-between", "alignItems": "center", "height": 64, "fontSize": 22, "fontWeight": 700},
+			div(style{"display": "flex", "justifyContent": "space-between", "alignItems": "center", "height": 64, "fontSize": 22, "fontWeight": 500},
 				text(p.Label, clamp(1, style{"maxWidth": 220})), avatar(p.Avatar, 64)),
 			div(style{"display": "flex", "flexDirection": "column", "justifyContent": "flex-end", "height": 220},
 				div(heading(t, name, 60, 32, 308, 3), name),
@@ -91,7 +91,7 @@ func facts(list ...string) any {
 	var nodes []any
 	for _, s := range list {
 		if s != "" {
-			nodes = append(nodes, div(clamp(2, style{"maxWidth": 270, "fontWeight": 700, "fontSize": 26, "lineHeight": 1.3}), s))
+			nodes = append(nodes, div(clamp(2, style{"maxWidth": 270, "fontWeight": 500, "fontSize": 26, "lineHeight": 1.3}), s))
 		}
 	}
 	if nodes == nil {
@@ -125,10 +125,10 @@ func Book(p Content) *satori.Node {
 			// The fold.
 			div(style{"position": "absolute", "top": 0, near: 0, "width": 26, "height": "100%", "backgroundImage": "linear-gradient(90deg, rgba(255, 255, 255, .18), rgba(0, 0, 0, .22) 75%, rgba(0, 0, 0, 0))"})),
 		div(style{"display": "flex", "flexDirection": "column", "width": 620},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 700, "marginBottom": 18})),
+			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 18})),
 			div(heading(t, p.Title, 72, 38, 620, 4), p.Title),
 			text(p.Text, clamp(3, style{"marginTop": 22, "color": t.Muted})),
-			text(joined(p.Author, p.Date), clamp(1, style{"marginTop": 28, "fontWeight": 700})),
+			text(joined(p.Author, p.Date), clamp(1, style{"marginTop": 28, "fontWeight": 500})),
 			spaced(brand(p.Site, p.Logo, 26), 36)),
 	)
 }
@@ -176,7 +176,7 @@ func Phone(p Content) *satori.Node {
 	_, far := sides(p.Title)
 	var button any
 	if p.Action != "" {
-		button = div(style{"display": "flex", "marginTop": 32}, div(clamp(1, style{"backgroundColor": t.Text, "color": t.Background, "borderRadius": 40, "padding": "14px 32px", "fontWeight": 700, "fontSize": 26, "maxWidth": 400}), p.Action))
+		button = div(style{"display": "flex", "marginTop": 32}, div(clamp(1, style{"backgroundColor": t.Text, "color": t.Background, "borderRadius": 40, "padding": "14px 32px", "fontWeight": 500, "fontSize": 26, "maxWidth": 400}), p.Action))
 	}
 	return canvas(t, p.Title, style{"justifyContent": "space-between"},
 		div(style{"position": "absolute", far: -110, "top": -40, "width": 710, "height": 710, "borderRadius": "50%", "backgroundColor": mix(t.Accent, 90, t.Background)}),
@@ -254,7 +254,7 @@ func Stack(p Content) *satori.Node {
 	return canvas(t, p.Title, style{"justifyContent": "center"},
 		satori.Fragment(sheets...),
 		div(style{"display": "flex", "flexDirection": "column", "width": 540, "marginInlineStart": 532},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 700, "marginBottom": 16})),
+			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 16})),
 			column(t, p, 80, 540, 4),
 			spaced(brand(p.Site, p.Logo, 28), 40)),
 	)
@@ -295,7 +295,7 @@ func Code(p Content) *satori.Node {
 	return canvas(t, p.Title, style{"justifyContent": "space-between"},
 		window,
 		div(style{"display": "flex", "flexDirection": "column", "width": 450},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 700, "marginBottom": 16})),
+			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 16})),
 			div(heading(t, p.Title, 72, 38, 450, 6), p.Title)),
 		brandRow(p),
 	)
@@ -317,7 +317,7 @@ func Profile(p Content) *satori.Node {
 				initials += string(r[0])
 			}
 		}
-		portrait = div(style{"fontSize": 170, "fontWeight": 700, "letterSpacing": "-0.04em", "color": on(t.Accent), "lineHeight": 1}, initials)
+		portrait = div(style{"fontSize": 170, "fontWeight": 400, "letterSpacing": "-0.04em", "color": on(t.Accent), "lineHeight": 1}, initials)
 	}
 	circle := func(size int, s style) style {
 		s["position"], s["top"], s[far] = "absolute", (Height-size)/2, 290-size/2
@@ -330,7 +330,7 @@ func Profile(p Content) *satori.Node {
 		div(circle(400, style{"backgroundColor": t.Accent, "overflow": "hidden", "display": "flex", "alignItems": "center", "justifyContent": "center"}), portrait),
 		div(style{"position": "relative", "display": "flex", "flexDirection": "column", "width": 540},
 			div(heading(t, p.Title, 100, 36, 540, 3), p.Title),
-			text(p.Role, clamp(2, style{"marginTop": 20, "fontSize": 32, "fontWeight": 700, "color": t.Accent, "lineHeight": 1.3})),
+			text(p.Role, clamp(2, style{"marginTop": 20, "fontSize": 32, "fontWeight": 500, "color": t.Accent, "lineHeight": 1.3})),
 			text(p.Text, clamp(3, style{"marginTop": 14, "color": t.Muted}))),
 		brandRow(p),
 	)

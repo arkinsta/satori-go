@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-// Package geist embeds the Geist typeface, in regular and bold, as a default
+// Package geist embeds the Geist typeface, in regular, medium and bold, as a default
 // font. It's licensed under the SIL Open Font License 1.1, see OFL.txt.
 package geist
 
@@ -13,6 +13,9 @@ import (
 //go:embed Geist-Regular.ttf
 var regular []byte
 
+//go:embed Geist-Medium.otf
+var medium []byte
+
 //go:embed Geist-Bold.ttf
 var bold []byte
 
@@ -21,5 +24,6 @@ func Fonts() []satori.Font {
 	return []satori.Font{
 		{Name: "Geist", Data: regular, Weight: 400, Style: "normal"},
 		{Name: "Geist", Data: bold, Weight: 700, Style: "normal"},
+		{Name: "Geist", Data: medium, Weight: 500, Style: "normal"},
 	}
 }

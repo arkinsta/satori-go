@@ -25,7 +25,7 @@ func Article(p Content) *satori.Node {
 	if p.Author != "" || p.Date != "" || has(p.Avatar) {
 		footer = div(style{"display": "flex", "alignItems": "center", "gap": 18, "marginTop": 36, "fontSize": 26, "lineHeight": 1.3},
 			avatar(p.Avatar, 56),
-			text(p.Author, clamp(1, style{"fontWeight": 700, "maxWidth": 640})),
+			text(p.Author, clamp(1, style{"fontWeight": 500, "maxWidth": 640})),
 			text(p.Date, clamp(1, style{"color": t.Muted, "maxWidth": 360})))
 	}
 	rings := fmt.Sprintf("repeating-radial-gradient(circle at %dpx 0px, transparent 0px, transparent 42px, %s 43px, %s 45px, transparent 46px)", x, t.Accent, t.Accent)
@@ -148,7 +148,7 @@ func Event(p Content) *satori.Node {
 		if fact == "" {
 			continue
 		}
-		s := clamp(2, style{"width": 320, "fontSize": 28, "lineHeight": 1.3, "fontWeight": 700})
+		s := clamp(2, style{"width": 320, "fontSize": 28, "lineHeight": 1.3, "fontWeight": 500})
 		if i == 2 {
 			s["textDecoration"], s["textUnderlineOffset"] = "underline", 6
 		}
@@ -209,7 +209,7 @@ func Statement(p Content) *satori.Node {
 		author = div(style{"display": "flex", "alignItems": "center", "gap": 20, "lineHeight": 1.3},
 			avatar(p.Avatar, 72),
 			div(style{"display": "flex", "flexDirection": "column"},
-				text(p.Author, clamp(1, style{"fontWeight": 700, "maxWidth": 560})),
+				text(p.Author, clamp(1, style{"fontWeight": 500, "maxWidth": 560})),
 				text(p.Role, clamp(1, style{"fontSize": 24, "color": t.Muted, "maxWidth": 560}))))
 	} else {
 		author = div(nil)

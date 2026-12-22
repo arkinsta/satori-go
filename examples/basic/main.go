@@ -26,7 +26,7 @@ func main() {
 	card := satori.El("div", satori.Props{
 		"style": satori.CSS("box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 32px; width: 100%; height: 100%; padding: 80px; background: linear-gradient(120deg, #fdf2f8, #e0f2fe)"),
 	},
-		satori.El("div", satori.Props{"style": satori.CSS("font-size: 84px; font-weight: 700; line-height: 1.1")}, "Hello from Go"),
+		satori.El("div", satori.Props{"style": satori.CSS("font-size: 84px; font-weight: 500; line-height: 1.1")}, "Hello from Go"),
 		satori.El("div", satori.Props{"style": satori.CSS("display: flex; gap: 16px")},
 			badge("no browser", "#db2777"), badge("no Node.js", "#0284c7"), badge("no cgo", "#111827")),
 	)

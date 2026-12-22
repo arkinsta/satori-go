@@ -41,7 +41,7 @@ func main() {
 			"style": satori.CSS("box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 72px; color: white; background: linear-gradient(135deg, #0f172a, #4338ca)"),
 		},
 			satori.El("div", satori.Props{
-				"style": satori.CSS("display: block; font-size: 80px; font-weight: 700; line-height: 1.1; line-clamp: 4; overflow-wrap: anywhere"),
+				"style": satori.CSS("display: block; font-size: 80px; font-weight: 500; line-height: 1.1; line-clamp: 4; overflow-wrap: anywhere"),
 			}, req.URL.Query().Get("title")),
 			satori.El("div", satori.Props{"style": satori.CSS("font-size: 32px; opacity: .8")}, req.URL.Query().Get("author")),
 		)

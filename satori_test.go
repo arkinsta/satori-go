@@ -519,11 +519,16 @@ func TestAdditionalAssets(t *testing.T) {
 func TestFontMetadata(t *testing.T) {
 	fonts := geist.Fonts()
 	r := renderer(t, func(c *satori.Config) {
-		c.Fonts = []satori.Font{{Data: fonts[0].Data}, {Data: fonts[1].Data}}
+		c.Fonts = nil
+		for _, f := range fonts {
+			c.Fonts = append(c.Fonts, satori.Font{Data: f.Data})
+		}
 	})
-	e := box("font-family: Geist; font-weight: 700", "Bold")
-	if a, b := svg(t, r, e, satori.Options{}), svg(t, renderer(t, nil), e, satori.Options{}); a.SVG != b.SVG || len(a.Warnings) > 0 {
-		t.Errorf("differs: %+v", a.Warnings)
+	for _, weight := range []string{"400", "500", "700"} {
+		e := box("font-family: Geist; font-weight: "+weight, "Weight")
+		if a, b := svg(t, r, e, satori.Options{}), svg(t, renderer(t, nil), e, satori.Options{}); a.SVG != b.SVG || len(a.Warnings) > 0 {
+			t.Errorf("%s differs: %+v", weight, a.Warnings)
+		}
 	}
 }
 

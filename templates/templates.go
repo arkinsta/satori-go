@@ -201,8 +201,8 @@ func isRTL(s string) bool {
 // heading is the style of a title that fits in a width and a number of lines.
 func heading(t Theme, text string, largest, smallest, width float64, lines int) style {
 	s := style{
-		"display": "block", "fontSize": fit(text, largest, smallest, width, lines), "fontWeight": 700,
-		"lineHeight": 1.06, "letterSpacing": "-0.035em", "lineClamp": lines, "overflowWrap": "anywhere", "textWrap": "balance",
+		"display": "block", "fontSize": fit(text, largest, smallest, width, lines), "fontWeight": 400,
+		"lineHeight": 1.06, "letterSpacing": "-0.04em", "lineClamp": lines, "overflowWrap": "anywhere", "textWrap": "balance",
 		"maxWidth": width,
 	}
 	if hasJoining(text) {
@@ -292,7 +292,7 @@ func brand(site string, logo any, size float64) any {
 	if site == "" && !has(logo) {
 		return nil
 	}
-	return div(style{"display": "flex", "alignItems": "center", "gap": size * 0.4, "fontSize": size, "fontWeight": 700, "letterSpacing": "-0.02em", "lineHeight": 1.2},
+	return div(style{"display": "flex", "alignItems": "center", "gap": size * 0.4, "fontSize": size, "fontWeight": 500, "letterSpacing": "-0.02em", "lineHeight": 1.2},
 		picture(logo, style{"height": size * 1.5, "maxWidth": size * 8, "objectFit": "contain"}),
 		text(site, clamp(1, style{"maxWidth": 560})))
 }
