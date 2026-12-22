@@ -22,12 +22,14 @@ type Asset struct {
 // Options are the resolved options of a render.
 type Options struct {
 	// Width and Height are nil to size to the content.
-	Width, Height    *float64
-	Fonts            []*FontFile
-	EmbedFont        bool
-	Debug            bool
-	GraphemeImages   map[string]string
-	TailwindConfig   *Obj
+	Width, Height  *float64
+	Fonts          []*FontFile
+	EmbedFont      bool
+	Debug          bool
+	GraphemeImages map[string]string
+	TailwindConfig *Obj
+	// StyleSheet comes before those in the tree. It can be nil.
+	StyleSheet       *StyleSheet
 	Strict           bool
 	KeepColors       bool
 	PointScaleFactor float64
@@ -66,7 +68,7 @@ func Render(ctx context.Context, tree any, o Options) (result *Result, err error
 	}
 	r.env = &renderEnv{
 		ctx: ctx, engine: engine, limits: o.Limits, convertColors: !o.KeepColors,
-		warn: r.warn, fetch: o.Fetch, images: map[string]resolvedImage{},
+		warn: r.warn, fetch: o.Fetch, images: map[string]resolvedImage{}, styleSheet: o.StyleSheet,
 	}
 	if !o.Strict {
 		r.env.onStyleError = r.styleError

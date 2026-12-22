@@ -21,12 +21,16 @@ func TestSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	programs := 0
-	for _, name := range []string{"SKILL.md", "templates.md"} {
-		data, err := os.ReadFile(filepath.Join("skills", "satori-go", name))
+	for _, name := range []string{"README.md", "skills/satori-go/SKILL.md", "skills/satori-go/templates.md"} {
+		data, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, m := range regexp.MustCompile("(?s)```go\n(.*?)```").FindAllSubmatch(data, -1) {
+			// The README also has parts of programs.
+			if name == "README.md" && !strings.HasPrefix(string(m[1]), "package main") {
+				continue
+			}
 			programs++
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
@@ -52,7 +56,7 @@ func TestSkill(t *testing.T) {
 			})
 		}
 	}
-	if programs != 3 {
+	if programs != 4 {
 		t.Errorf("%d programs", programs)
 	}
 

@@ -12,6 +12,8 @@ type renderEnv struct {
 	convertColors bool
 	// onStyleError is nil when invalid styles fail the render.
 	onStyleError func(error)
+	// styleSheet is applied before those in the tree. It can be nil.
+	styleSheet *StyleSheet
 	// warn reports something that's probably a mistake, at most once per message.
 	warn func(Warning)
 	// fetch loads a remote image, or fails when that's not allowed.

@@ -4,57 +4,91 @@
 
 ![satori-go by arkinsta: beautiful images, straight from Go](examples/output/banner.png)
 
-HTML and CSS to SVG and PNG images in Go, without Node.js, a browser or cgo. It's a port of Vercel's [Satori](https://github.com/vercel/satori), made for Open Graph cards and other images that a server generates.
+Make images from HTML and CSS in Go: Open Graph cards, social posts, certificates, receipts and more, as PNG or SVG. Start from a [template](#templates), or design your own.
 
-- Flexbox, grid, block and inline layout, with the same layout and text-shaping engines as Satori 0.67
-- Gradients, shadows, borders, transforms, masks, clip paths, filters, inline SVG, emoji, right-to-left text
-- Input as Go values, JSON (`{type, props}`), or HTML with stylesheets; styles as CSS or Tailwind classes
-- Made for untrusted input: limits on everything, no network by default, sanitized output
-- Warnings that explain what was ignored, e.g. `The CSS property "font-szie" isn't supported, so it's ignored. Did you mean "font-size"?`
+- **27 templates** that cope with long titles, missing details and right-to-left text
+- **The CSS you know**: flexbox, grid, gradients, shadows, transforms, masks, filters, and [Tailwind](#tailwind)
+- **Good text**: your own fonts, ligatures, emoji, and scripts such as Arabic and Japanese
+- **Safe on a server**: limits on everything, no network by default, sanitized output
+- **Clear warnings**: `The CSS property "font-szie" isn't supported, so it's ignored. Did you mean "font-size"?`
+- **Made for AI agents** too, with a [skill](#ai-agents) that teaches them to use it
+
+It's a port of Vercel's [Satori](https://github.com/vercel/satori), and draws [99.2% of recorded designs](docs/internals.md#how-close-it-is-to-satori) exactly the same.
+
+[Install](#install) · [Quick start](#quick-start) · [Templates](#templates) · [Fonts](#fonts) · [Emoji](#emoji) · [Images](#images) · [Tailwind](#tailwind) · [Options](#options) · [Command line](#command-line) · [AI agents](#ai-agents) · [CSS](#supported-css) · [Security](#security) · [Performance](#performance)
 
 ## Install
 
 ```
 go get github.com/arkinsta/satori-go
-go install github.com/arkinsta/satori-go/cmd/satori@latest
 ```
 
 It needs Go 1.26. Older versions of Go, from 1.21, download it automatically.
 
-## Use
+## Quick start
 
 ```go
-r, err := satori.New(satori.Config{Fonts: geist.Fonts()}) // once; it's safe for concurrent use
-if err != nil {
-	return err
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"github.com/arkinsta/satori-go"
+	"github.com/arkinsta/satori-go/fonts/geist"
+)
+
+func main() {
+	// Make one renderer and share it. It's safe for concurrent use.
+	r, err := satori.New(satori.Config{Fonts: geist.Fonts()})
+	if err != nil {
+		log.Fatal(err)
+	}
+	card := satori.El("div", satori.Props{
+		"style": satori.CSS("display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 96px; color: white; background: linear-gradient(135deg, #4338ca, #db2777)"),
+	}, "Hello, world")
+	png, err := r.PNG(context.Background(), card, satori.Options{Width: 1200, Height: 630})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("card.png", png, 0o644); err != nil {
+		log.Fatal(err)
+	}
 }
-png, err := r.PNG(ctx, satori.El("div", satori.Props{
-	"style": satori.CSS("display: flex; width: 100%; height: 100%; font-size: 64px; background: white"),
-}, "Hello, world"), satori.Options{Width: 1200, Height: 630})
 ```
 
-`geist.Fonts()` is from `github.com/arkinsta/satori-go/fonts/geist`, which embeds a default typeface. Use your own with `satori.Font{Data: data}`; the name, weight and style are read from the file. TTF, OTF, WOFF and WOFF2 work, also variable fonts.
+[examples](examples) has more, such as an [HTTP server](examples/server/main.go) for Open Graph images.
 
-| | |
+### HTML and JSON
+
+A design can also be HTML with `<style>` elements, or the JSON that Satori takes:
+
+```go
+card, err := r.ParseHTML(`<div style="display: flex; font-size: 64px">Hello</div>`, satori.HTMLOptions{})
+card, err := r.ParseJSON([]byte(`{"type": "div", "props": {"style": {"fontSize": 64}, "children": "Hello"}}`))
+```
+
+### Output
+
+| Function | Returns |
 | --- | --- |
-| `r.PNG`, `r.RenderPNG`, `r.Image` | Draw a PNG, also with the warnings, or an `image.Image` |
-| `r.SVG` | Draw an SVG |
-| `satori.El`, `satori.Fragment` | Build a tree. Styles are `satori.CSS("...")` or `satori.Style{"fontSize": 20}` |
-| `r.ParseJSON` | Parse `{"type": "div", "props": {"style": {...}, "children": [...]}}` |
-| `r.ParseHTML` | Parse HTML with inline styles, `<style>` elements and `tw` attributes |
-| `Config.LoadAdditionalAsset` | Load emoji images and fonts for other languages when a text needs them |
-| `Config.Remote` | Allow images from the network |
-| `Config.Strict` | Fail on invalid styles, like Satori does by default |
-| `Options.Scale` | More pixels per CSS px for PNG images |
-| `Options.OnNode` | The position and size of every element |
+| `r.PNG` | A PNG |
+| `r.RenderPNG` | A PNG with its warnings. Use it while you design |
+| `r.SVG` | An SVG with its warnings |
+| `r.Image` | An `image.Image` with its warnings |
 
-Errors of an element are a `*satori.NodeError` with its path, such as `div > p[1]`. Inputs over a limit return a `*satori.LimitError`. An `*satori.InternalError` is a bug, and is returned instead of a panic.
+Problems in the input return errors, not panics:
 
-Complete programs are in [examples](examples).
+| Error | Meaning |
+| --- | --- |
+| `*satori.NodeError` | Something is wrong with an element. It has the path, such as `div > p[1]` |
+| `*satori.LimitError` | The input is over a [limit](#security) |
+| `*satori.InternalError` | A bug in satori-go. Please report it |
 
 ## Templates
 
-The [templates](templates) package has 24 ready-made cards. Draw them at 1200 × 630, and use `Options.Scale` for more pixels:
+The [templates](templates) package has 27 ready-made cards, for articles, launches, events, quotes, charts, certificates, receipts, products and more. Draw them at 1200 × 630, and use `Options.Scale` for more pixels:
 
 ```go
 card := templates.Article(templates.Content{
@@ -73,19 +107,181 @@ png, err := r.PNG(ctx, card, satori.Options{Width: templates.Width, Height: temp
 | ![confetti](templates/testdata/confetti.png) `Confetti`: a name amid shapes | ![pixels](templates/testdata/pixels.png) `Pixels`: a title above rising pixels | ![corners](templates/testdata/corners.png) `Corners`: two phrases in opposite corners |
 | ![stack](templates/testdata/stack.png) `Stack`: issues, collections, layers | ![chart](templates/testdata/chart.png) `Chart`: a number and its bars | ![code](templates/testdata/code.png) `Code`: libraries and tools, with a snippet |
 | ![frame](templates/testdata/frame.png) `Frame`: a title in a fine frame, with details at the corners | ![beam](templates/testdata/beam.png) `Beam`: a title beside rays of light | ![profile](templates/testdata/profile.png) `Profile`: a person |
+| ![certificate](templates/testdata/certificate.png) `Certificate`: courses and awards, with a seal | ![receipt](templates/testdata/receipt.png) `Receipt`: orders and payments, with the items | ![product](templates/testdata/product.png) `Product`: something for sale, with its price |
 
 - They all take the same `templates.Content`, and use the fields they have a place for. `templates.All()` lists them with their fields. Only the title is needed.
 - Each has its own colors. Change them with `Theme`: `templates.Light`, `templates.Dark`, or `templates.Solid("#4338ca")` for a theme from one color. `Accent` is the color of your brand.
 - Long titles get smaller, then end with an ellipsis. Cards are mirrored for right-to-left scripts, which need a font of yours.
+- `Receipt` takes an item in each line of `Text`, with its price after a `|`, like `Flat white | £3.40`. Prices, totals and dates are written as given; nothing is added up.
 - For `Code`, add the font of `fonts/geistmono` to the renderer, and set `CodeFont: "Geist Mono"`.
 - The designs may change between versions before 1.0. To keep one as it is, copy its code.
 
+## Fonts
+
+`geist.Fonts()` is the typeface Geist, which comes with satori-go. Pass your own files instead, or as well:
+
+```go
+inter, err := os.ReadFile("Inter.ttf")
+r, err := satori.New(satori.Config{Fonts: append([]satori.Font{{Data: inter}}, geist.Fonts()...)})
+```
+
+| Question | Answer |
+| --- | --- |
+| Which files work? | TTF, OTF, WOFF and WOFF2, also variable fonts |
+| What are they called? | The name, weight and style are read from the file. Set `Name`, `Weight` or `Style` to change them |
+| Which one is used? | The first, unless the design has a `font-family` |
+| What if it doesn't have a character? | The next font that does is used. If none does, there's a warning |
+| Are installed fonts used? | No, only those that you pass |
+
+### Other languages
+
+Geist has Latin and Cyrillic letters. For other scripts, add a font that has them, and tell the renderer its language if several share characters, as Chinese and Japanese do:
+
+```go
+satori.Font{Data: notoSansJP, Lang: "ja-JP"}
+```
+
+Set the language of a text with `lang`, as in `<div lang="ja-JP">骨</div>`. To load large fonts only when a text needs them, use `Config.LoadAdditionalAsset`, as for emoji below.
+
+## Emoji
+
+Emoji are drawn as images, from a set that you choose. If you know which ones you need, name them:
+
+```go
+satori.Options{GraphemeImages: map[string]string{
+	"🎉": "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(party),
+}}
+```
+
+For any emoji, load them when a text has one. This uses a folder of SVG files named like those of [Twemoji](https://github.com/jdecked/twemoji), such as `1f389.svg`:
+
+```go
+satori.Config{
+	Fonts: geist.Fonts(),
+	LoadAdditionalAsset: func(ctx context.Context, code, segment string) (satori.Asset, error) {
+		if code != "emoji" {
+			return satori.Asset{}, nil // Or return Fonts for the language in code.
+		}
+		var name []string
+		for _, c := range segment {
+			if c != 0xfe0f || strings.Contains(segment, "\u200d") {
+				name = append(name, strconv.FormatInt(int64(c), 16))
+			}
+		}
+		svg, err := os.ReadFile("emoji/" + strings.Join(name, "-") + ".svg")
+		if err != nil {
+			return satori.Asset{}, nil // There's a warning about the missing character.
+		}
+		return satori.Asset{Image: "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(svg)}, nil
+	},
+}
+```
+
+It's called for each render, so keep what it loads in memory on a busy server.
+
+## Images
+
+PNG, JPEG, GIF, WebP and SVG work. Give an `img` a `width` and `height`:
+
+```go
+satori.El("img", satori.Props{"src": photo, "width": 400, "height": 300})
+```
+
+| `src` | |
+| --- | --- |
+| `[]byte` | The content of a file. Best for images that you have |
+| `"data:image/png;base64,..."` | The same, for HTML and JSON |
+| `"https://..."` | Loaded for each render, only if you allow it |
+
+To allow URLs, set `Config.Remote`. Name the hosts, or whoever controls the input can make your server fetch any public address:
+
+```go
+satori.Config{Remote: &satori.RemotePolicy{AllowHosts: []string{"images.example.com"}}}
+```
+
+## Tailwind
+
+There are two ways to use [Tailwind](https://tailwindcss.com):
+
+| | `tw` | Tailwind's own CSS |
+| --- | --- | --- |
+| Classes | A part of Tailwind 3: spacing, sizes, flexbox, typography, colors, borders, radius, shadows, opacity | Those of your version of Tailwind, with your theme, variants and plugins |
+| Setup | None | Run Tailwind when you build |
+| Good for | Simple cards, and designs made for Satori | Everything else |
+
+**`tw`** works right away, in HTML, JSON and Go:
+
+```go
+satori.El("div", satori.Props{"tw": "flex p-8 text-6xl bg-blue-600 text-white"}, "Hello")
+```
+
+`Config.TailwindConfig` sets its theme. To use `class` attributes of HTML instead of `tw`, set `satori.HTMLOptions{TailwindClasses: true}`. Classes it doesn't know are ignored with a warning.
+
+**For all of Tailwind**, let it generate the CSS, and give that to the renderer. Use `class`, not `tw`:
+
+```
+npx @tailwindcss/cli -i input.css -o tailwind.css --minify
+```
+
+Tailwind also has a [standalone program](https://github.com/tailwindlabs/tailwindcss/releases) for this, if you don't use npm.
+
+```go
+//go:embed tailwind.css
+var css string
+
+r, err := satori.New(satori.Config{Fonts: geist.Fonts(), Stylesheet: css})
+```
+
+![A card made with Tailwind classes](examples/output/tailwind-css.png)
+
+This is [examples/tailwind](examples/tailwind). It's worth knowing that:
+
+- Tailwind only includes the classes that it finds in your files. Write them out in full, also in Go code, instead of joining parts of names.
+- `--minify` matters: without it, a few classes such as `-rotate-6` and `flex-1/2` are ignored. For `-z-10`, write `z-[-10]`.
+- Tables, multiple columns, background blending and `-safe` alignment aren't supported. Classes for interaction, such as `hover:`, and animations have no effect on an image.
+- Tailwind resets some default styles, which changes a few [templates](#templates). Draw those with a renderer of their own.
+
+## Options
+
+`satori.Config` is for the renderer:
+
+| Config | |
+| --- | --- |
+| `Fonts` | The [fonts](#fonts). The first one is the default |
+| `Limits` | What an input may use, see [Security](#security) |
+| `Remote` | Allows [images](#images) from the network |
+| `LoadAdditionalAsset` | Loads [emoji](#emoji) and fonts when a text needs them |
+| `Stylesheet` | CSS for all images, such as what [Tailwind](#tailwind) generates |
+| `TailwindConfig` | The theme of `tw` classes, like in `tailwind.config.js` |
+| `Strict` | Fails on invalid styles, instead of a warning |
+
+`satori.Options` is for one image:
+
+| Option | |
+| --- | --- |
+| `Width`, `Height` | The size in CSS px. Without one of them, it's the size of the content |
+| `Scale` | More pixels for each CSS px in a PNG, e.g. 2 for sharp screens |
+| `Background` | A color behind a PNG, which is transparent otherwise |
+| `GraphemeImages` | Images for some [emoji](#emoji) or other characters |
+| `Debug` | Outlines boxes and text, to find layout problems |
+| `OnNode` | Is called with the position and size of each element |
+| `TextElements` | Keeps text as `<text>` in an SVG. The viewer then needs the fonts |
+| `KeepColors` | Keeps colors like `oklch()` in an SVG, instead of converting them to `rgb()` |
+| `UnroundedLayout` | Doesn't snap boxes and text to pixels |
+| `ExactPerspective` | Draws 3D perspective exactly. It's slower, and SVGs get larger |
+| `Legacy` | Restores defaults of older versions of Satori |
+
 ## Command line
+
+```
+go install github.com/arkinsta/satori-go/cmd/satori@latest
+```
 
 ```
 satori -o card.png examples/og-card.json
 satori -width 800 -height 400 -scale 2 -o card.png page.html
 cat page.html | satori -font Inter.ttf -font Inter-Bold.ttf -tailwind - > card.svg
+satori -css tailwind.css -o card.png page.html
 satori -allow-host images.example.com -o card.png page.html
 satori -template event -set title="Harbour Conf" -set date="8 October" -accent "#ff7a59" -o card.png
 ```
@@ -109,13 +305,13 @@ go list -m -f '{{.Dir}}' github.com/arkinsta/satori-go
 After changing them, render a PNG, fix all warnings, and look at the image.
 ```
 
-[llms.txt](llms.txt) links to the docs. Agents that change satori-go itself follow [AGENTS.md](AGENTS.md).
+[llms.txt](llms.txt) links to the docs.
 
 ## Supported CSS
 
 The defaults are those of CSS, as in Satori since 0.42: `display: block` for a `<div>`, `box-sizing: content-box`, and so on. For templates that were made for older versions, where everything was `flex` and `border-box`, set `Options.Legacy`.
 
-| | |
+| Group | Supported |
 | --- | --- |
 | Layout | `display` (block, flex, grid, inline, their `inline-*` forms, flow-root, list-item, contents, none), `position` (also fixed and sticky), `float`, `clear`, `inset`, `z-index`, `width`, `height`, `min-*`, `max-*`, `aspect-ratio`, `box-sizing`, `margin`, `padding`, `overflow`, logical properties |
 | Flexbox and grid | `flex-*`, `align-*`, `justify-*`, `place-*`, `gap`, `order`, `grid-template-*`, `grid-auto-*`, `grid-area`, `grid-row`, `grid-column` |
@@ -129,11 +325,11 @@ The defaults are those of CSS, as in Satori since 0.42: `display: block` for a `
 
 Properties that aren't supported are ignored with a warning. Not supported: tables, animations, multiple columns, scrolling, hyphenation, `@font-face`, `mask-mode`, `subgrid`, and `url()` in `clip-path`. [Satori's documentation](https://github.com/vercel/satori#css) lists smaller differences between it and browsers, which apply here too.
 
-`tw` props take the same classes as in Satori, a subset of Tailwind 3 that covers spacing, sizes, flexbox, typography, colors, borders, radius, shadows and opacity. Others, such as `rotate-45` or `grid-cols-2`, are ignored with a warning.
+`tw` props take the same classes as in Satori. For the others, such as `rotate-45` or `grid-cols-2`, see [Tailwind](#tailwind).
 
 ## Security
 
-The tree, the styles, and the HTML or JSON may come from an attacker. The configuration may not: fonts are parsed safely, but `Config` and `Options` are yours.
+satori-go is made for input that you don't control. The tree, the styles, and the HTML or JSON may come from an attacker. The configuration may not: fonts are parsed safely, but `Config` and `Options` are yours.
 
 - **Resources.** Every input is bounded by `Config.Limits`. The defaults:
 
@@ -160,44 +356,13 @@ The tree, the styles, and the HTML or JSON may come from an attacker. The config
 
 This was tested with hostile documents, fuzzers for CSS, JSON, HTML, fonts and SVG (a minute each, with more for single parsers), the race detector, and `govulncheck`. It hasn't had an independent security review.
 
-## How close it is to Satori
-
-Version 0.67.1 of Satori was recorded on 2,011 inputs: its own tests, 35 sections of real websites, Tailwind classes, example cards and random designs. satori-go was compared with that, with both SVGs drawn by the same rasterizer:
-
-| | Fixtures | |
-| --- | --- | --- |
-| The same SVG, byte for byte | 1,995 | 99.2% |
-| Only rounding errors in the last digits | 12 | 0.6% |
-| At most 0.05% of the pixels differ | 1 | |
-| Visible difference | 1 | Chinese with `word-break: keep-all`, see below |
-| Other error behavior | 2 | Satori crashes on `tw="leading-6"`, and draws an invalid color; both on purpose |
-
-Of 6,000 more random designs, 5,867 were the same, 131 had rounding errors, and 2 differed in at most 0.05% of the pixels. The results are the same on arm64 and amd64 (amd64 was tested with Rosetta).
-
-This compares with Satori, not with browsers. [parity](parity) has the tool and 1,607 of the fixtures, which `go test` checks.
-
-### Differences on purpose
-
-- An invalid style is ignored with a warning, like in browsers, instead of failing the render. `Config.Strict` restores that. Colors that aren't valid are invalid styles too, while Satori writes them to the SVG.
-- Remote images are off by default, and SVG images are sanitized.
-- JSX and React components don't exist. Use Go functions that return elements.
-- A canvas drawn with WebGL isn't supported.
-- Error messages have the path of the element, and some have other words.
-
-### Known gaps
-
-- Words are found without a dictionary, unlike in Node.js. Chinese, Japanese, Thai, Lao, Khmer and Burmese text can wrap at other places with `word-break: keep-all`. Normal wrapping isn't affected.
-- `<canvas>` elements, plugins and functions in Tailwind configs, and TTC font collections aren't supported.
-- `Options.TextElements` only applies to SVG.
-- Characters that are new in Unicode 16 can be segmented or capitalized differently.
-
 ## Performance
 
 This [card](examples/og-card.json), 1200 × 630, on an Apple M1 Pro:
 
-| | |
+| Image | Time |
 | --- | --- |
-| SVG | 5 ms (Satori in Node.js: 12 ms) |
+| SVG | 5 ms; 12 ms with Satori |
 | PNG | 210 ms, mostly for drawing; 28 ms per image with 8 at once |
 | Simpler cards, as in [examples/server](examples/server) | about 100 ms |
 
@@ -207,46 +372,38 @@ The first render in a process takes about a second longer, to compile the WebAss
 
 satori-go doesn't cache the images it draws, so keep them where it suits you: in memory, in a store or on a CDN. `PNG` returns bytes, and `SVG` a string. The same input gives the same image, unless a remote image changed.
 
-- **Renderer.** Make one at startup and share it. It holds the parsed fonts, and is safe for concurrent use.
-- **HTTP.** A `Cache-Control` header lets browsers and CDNs keep images, as in [examples/server](examples/server/main.go).
-- **Your own cache.** Make the key from all that changes the image: the content, the template, the theme, the size, the scale, and a version that you raise with a new design, new fonts or a new satori-go. Limit the size of the cache if visitors choose the text.
-- **Failed images.** A remote image that didn't load is left out with a warning. Don't cache a result that has one for long, or it stays that way.
-- **Remote images.** They're loaded again for each render. Load a logo that you use often once, and pass its bytes as the image.
-
-## Design
-
-A render goes through the same steps as in Satori. `internal/engine` has a Go file for most of its TypeScript files, so that changes there can be ported.
-
-1. `Prepare` checks the limits and gives each element its path.
-2. Styles are resolved: stylesheets, Tailwind, shorthands, inheritance and units.
-3. [Taffy](https://github.com/DioxusLabs/taffy) computes the layout, and calls back to measure text.
-4. Each box and line of text becomes SVG. Text is drawn as the outlines of its glyphs.
-5. [resvg](https://github.com/linebender/resvg) draws the SVG.
-
-Dependencies, and why:
-
-| | |
+| What | How |
 | --- | --- |
-| Taffy with Satori's patches, [HarfRust](https://github.com/harfbuzz/harfrust), cssparser and wuff, in `internal/wasm/layout.wasm` | Satori itself uses these. The same code gives the same layout, and Go has no library with grid, block and flexbox layout |
-| [resvg](https://github.com/linebender/resvg), in `internal/wasm/raster.wasm` | Satori's own tests use it. There's no Go library for all of the SVG it needs, such as filters and masks |
-| [wazero](https://github.com/tetratelabs/wazero) | Runs WebAssembly without cgo |
-| [golang.org/x/net/html](https://pkg.go.dev/golang.org/x/net/html) | Parses HTML like browsers do |
-| [uniseg](https://github.com/rivo/uniseg) | Finds graphemes and words |
+| The renderer | Make one at startup and share it. It holds the parsed fonts, and is safe for concurrent use |
+| HTTP | A `Cache-Control` header lets browsers and CDNs keep images, as in [examples/server](examples/server/main.go) |
+| Your own cache | Make the key from all that changes the image: the content, the template, the theme, the size, the scale, and a version that you raise with a new design, new fonts or a new satori-go. Limit its size if visitors choose the text |
+| Failed images | A remote image that didn't load is left out with a warning. Don't cache a result that has one for long, or it stays that way |
+| Remote images | They're loaded again for each render. Load a logo that you use often once, and pass its bytes |
 
-Existing ports were considered first. [ogre](https://github.com/Macawls/ogre) is the most complete one. It has its own flexbox layout and rasterizer, and at version 3.4.1 it doesn't take Satori's JSON, a context or resource limits, and fetches any URL in the input, including private addresses.
+## Differences from Satori
 
-Version 1.12.0 of wazero has a bug on amd64 that gave boxes the wrong size. The build of the modules works around it, see [wasm/fixselect](wasm/fixselect/main.go).
+[How it was compared](docs/internals.md#how-close-it-is-to-satori), with the results.
+
+### Differences on purpose
+
+- An invalid style is ignored with a warning, like in browsers, instead of failing the render. `Config.Strict` restores that. Colors that aren't valid are invalid styles too, while Satori writes them to the SVG.
+- Remote images are off by default, and SVG images are sanitized.
+- PNGs have smoother pictures than resvg draws by itself: each pixel of a picture that's shown smaller is the average of all that it covers.
+- JSX and React components don't exist. Use Go functions that return elements.
+- `Config.Stylesheet` and full [Tailwind](#tailwind) are additions.
+- A canvas drawn with WebGL isn't supported.
+- Error messages have the path of the element, and some have other words.
+
+### Known gaps
+
+- Words are found without a dictionary, unlike in Satori. Chinese, Japanese, Thai, Lao, Khmer and Burmese text can wrap at other places with `word-break: keep-all`. Normal wrapping isn't affected.
+- `<canvas>` elements, plugins and functions in Tailwind configs, and TTC font collections aren't supported.
+- `Options.TextElements` only applies to SVG.
+- Characters that are new in Unicode 16 can be segmented or capitalized differently.
 
 ## Development
 
-```
-go test ./...
-go test -run Golden -update .          # after an intended change; look at examples/output
-go run ./parity                        # compare with Satori, see parity/README.md
-GOARCH=amd64 go test ./...             # on a Mac with Apple silicon; compiled WebAssembly differs
-go test -fuzz FuzzCSS -fuzztime 60s .  # also FuzzJSON, FuzzHTML, FuzzFont and FuzzSVGImage
-./wasm/build.sh                        # after changing wasm/; needs Rust
-```
+[docs/internals.md](docs/internals.md) explains how it works and how to test it. Agents and people who change satori-go follow [AGENTS.md](AGENTS.md).
 
 ## License
 

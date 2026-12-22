@@ -8,6 +8,7 @@
 | [og-card.json](og-card.json) | Gradients, inline SVG, clamped text |
 | [pricing.json](pricing.json) | Grid, shadows, transforms, borders |
 | [tailwind.json](tailwind.json) | `tw` props |
+| [tailwind](tailwind) | A card with any Tailwind classes, with the CSS that Tailwind 4 made for it. `go run ./cmd/satori -css examples/tailwind/tailwind.css -o card.png examples/tailwind/card.html` |
 | [article.html](article.html) | HTML with a stylesheet |
 
-Draw the last four with `go run ./cmd/satori -o card.png examples/og-card.json`. The results are in [output](output).
+Draw the JSON and HTML files with `go run ./cmd/satori -o card.png examples/og-card.json`. The results are in [output](output).

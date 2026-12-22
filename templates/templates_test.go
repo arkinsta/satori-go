@@ -44,11 +44,12 @@ func TestCards(t *testing.T) {
 	}
 	shot := read(t, "../examples/output/pricing.png")
 	face := "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23f4b183' d='M0 0h40v40H0z'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%237a3b12'/%3E%3Cpath fill='%237a3b12' d='M5 40a15 15 0 0 1 30 0z'/%3E%3C/svg%3E"
+	emma, james, maya := read(t, "testdata/avatars/emma.jpg"), read(t, "testdata/avatars/james.jpg"), read(t, "testdata/avatars/maya.jpg")
 	long := "Why every team that adopts a monorepo eventually rewrites its build system, and what we learned from doing it three separate times in five years"
 	for name, card := range map[string]*satori.Node{
 		"article": Article(Content{
 			Title: "How we cut image rendering to 12 ms", Text: "Moving Open Graph cards out of a headless browser, and what broke on the way.",
-			Label: "Performance", Author: "Emma Clarke", Date: "14 March", Site: "Northwind", Logo: logo,
+			Label: "Performance", Author: "Maya Ellis", Avatar: maya, Date: "14 March", Site: "Northwind", Logo: logo,
 		}),
 		"launch": Launch(Content{Title: "Tidepool", Text: "Shared notebooks for teams that think in public.", Site: "Northwind", Logo: logo}),
 		"showcase": Showcase(Content{
@@ -56,12 +57,12 @@ func TestCards(t *testing.T) {
 		}),
 		"event": Event(Content{Title: "Harbour Conf", Date: "8–9 October 2027", Place: "Pier 48, Bristol", Action: "Get a ticket", Site: "Northwind"}),
 		"statement": Statement(Content{
-			Title: "We shipped *four times* as often, and slept *twice* as well.", Author: "James Whitfield", Role: "Head of Platform", Site: "Northwind", Theme: Dark,
+			Title: "We shipped *four times* as often, and slept *twice* as well.", Author: "James Whitfield", Role: "Head of Platform", Avatar: james, Site: "Northwind", Theme: Dark,
 		}),
 
 		"ticket": Ticket(Content{
 			Title: "See you at Harbour Conf", Text: "Two days of talks about fast, small software.", Label: "Speaker", Author: "Emma Clarke", Role: "Northwind",
-			Date: "8–9 October 2027", Place: "Pier 48, Bristol", Avatar: face, Site: "Northwind",
+			Date: "8–9 October 2027", Place: "Pier 48, Bristol", Avatar: emma, Site: "Northwind",
 		}),
 		"book":     Book(Content{Title: "The Quiet Machine", Text: "How small teams keep large systems boring.", Label: "New edition", Author: "Emma Clarke", Date: "2027", Site: "Northwind Press"}),
 		"browser":  Browser(Content{Title: "Your plans, on one page", Text: "Build a pricing page in an afternoon.", Image: shot, Site: "northwind.example"}),
@@ -87,7 +88,33 @@ func TestCards(t *testing.T) {
 		}),
 		"frame":   Frame(Content{Title: "Field Day", Text: "One day, one stage, no slides.", Label: "Third edition", Date: "12 May 2027", Place: "Leeds, UK", Site: "Northwind"}),
 		"beam":    Beam(Content{Title: "Prism", Text: "The graphics library for people who like colors.", Site: "Northwind"}),
-		"profile": Profile(Content{Title: "Emma Clarke", Role: "Design engineer", Text: "Makes tools for people who make things.", Site: "emmaclarke.example"}),
+		"profile": Profile(Content{Title: "Emma Clarke", Role: "Design engineer", Text: "Makes tools for people who make things.", Avatar: emma, Site: "emmaclarke.example"}),
+
+		"certificate": Certificate(Content{
+			Title: "Emma Clarke", Text: "completed Design Foundations, a twelve-week course", Label: "Certificate of completion",
+			Author: "James Whitfield", Role: "Course director", Date: "8 October 2027", Site: "Northwind Academy", Logo: logo,
+		}),
+		"receipt": Receipt(Content{
+			Title: "Thanks for your order", Text: "Flat white | £3.40\nAlmond croissant | £3.90\nHouse beans, 250 g | £11.50", Label: "Order 2048", Price: "£18.80",
+			Date: "8 October", Place: "12 Harbour Street, Bristol", Site: "Northwind Coffee",
+		}),
+		"product": Product(Content{
+			Title: "Pebble speaker", Text: "Small, round and louder than it looks.", Label: "New", Price: "£49", Action: "Shop now", Site: "Northwind",
+		}),
+		"certificate-long": Certificate(Content{
+			Title: "Bartholomew Featherstonehaugh-Cholmondeley", Text: long, Label: "Certificate of outstanding achievement in distributed rendering",
+			Author: "Bartholomew Featherstonehaugh-Cholmondeley", Role: "Principal engineer for distributed rendering", Date: "8 October 2027", Site: "Northwind", Theme: Light,
+		}),
+		"receipt-long": Receipt(Content{
+			Title: long, Text: strings.Repeat("Single origin espresso beans from a small farm | £1,204,880.00\n", 9), Label: "Order 20481204880", Price: "£1,204,880.00",
+			Date: "Wednesday, 8 October 2027", Place: long, Site: "Northwind", Logo: logo, Theme: Dark,
+		}),
+		"receipt-short":  Receipt(Content{Title: "Paid", Price: "£5"}),
+		"receipt-hebrew": Receipt(Content{Title: "תודה רבה", Text: "קפה | 12 ₪\nעוגה | 24 ₪", Price: "36 ₪", Theme: Solid("#facc15")}),
+		"product-long": Product(Content{
+			Title: "The very comfortable reading chair for people who own too many books", Text: long, Label: "Back in stock", Price: "£1,299.00", Action: "Order yours today", Image: shot, Site: "Northwind", Logo: logo, Theme: Dark,
+		}),
+		"product-hebrew": Product(Content{Title: "רמקול קטן", Text: "קטן ועגול", Price: "199 ₪", Action: "קנייה", Theme: Solid("#4338ca")}),
 
 		"photo-image":  Photo(Content{Title: "Pricing that explains itself", Text: "With a picture.", Image: shot, Site: "Northwind"}),
 		"book-long":    Book(Content{Title: long, Text: long, Label: "Report", Author: "Bartholomew Featherstonehaugh-Cholmondeley", Date: "2027", Site: "Northwind", Theme: Dark}),
@@ -97,11 +124,12 @@ func TestCards(t *testing.T) {
 			Title: "International Symposium on Distributed Rendering", Text: long, Label: "Keynote speaker and organizer", Author: "Bartholomew Featherstonehaugh-Cholmondeley", Role: "Northwind International",
 			Date: "8–9 October 2027", Place: "Queen Elizabeth Conference Centre, Hall 3, London", Site: "Northwind", Theme: Light,
 		}),
-		"chart-long":    Chart(Content{Title: "1,204,880", Text: "requests served without a browser this year", Label: "Images", Values: []float64{4, 2, 5}, Theme: Light}),
-		"pixels-long":   Pixels(Content{Title: long, Text: long, Site: "Northwind", Theme: Light}),
-		"profile-long":  Profile(Content{Title: "Bartholomew Featherstonehaugh-Cholmondeley", Role: "Principal engineer for distributed rendering", Text: long, Avatar: face, Site: "Northwind"}),
-		"tiles-long":    Tiles(Content{Title: long, Text: long, Logo: logo, Theme: Dark}),
-		"confetti-logo": Confetti(Content{Title: "International Symposium on Rendering", Text: long, Logo: logo}),
+		"chart-long":       Chart(Content{Title: "1,204,880", Text: "requests served without a browser this year", Label: "Images", Values: []float64{4, 2, 5}, Theme: Light}),
+		"pixels-long":      Pixels(Content{Title: long, Text: long, Site: "Northwind", Theme: Light}),
+		"profile-initials": Profile(Content{Title: "Emma Clarke", Role: "Design engineer", Site: "emmaclarke.example"}),
+		"profile-long":     Profile(Content{Title: "Bartholomew Featherstonehaugh-Cholmondeley", Role: "Principal engineer for distributed rendering", Text: long, Avatar: face, Site: "Northwind"}),
+		"tiles-long":       Tiles(Content{Title: long, Text: long, Logo: logo, Theme: Dark}),
+		"confetti-logo":    Confetti(Content{Title: "International Symposium on Rendering", Text: long, Logo: logo}),
 		"article-long": Article(Content{
 			Title: long, Text: long, Label: "Engineering", Author: "Bartholomew Featherstonehaugh-Cholmondeley", Date: "14 March 2027",
 			Avatar: shot, Site: "Northwind", Logo: logo, Theme: Dark,
@@ -207,7 +235,7 @@ func TestList(t *testing.T) {
 		}
 		return result.SVG
 	}
-	if n := len(All()); n != 24 {
+	if n := len(All()); n != 27 {
 		t.Errorf("%d templates", n)
 	}
 	for _, d := range All() {
@@ -278,7 +306,7 @@ func TestContrast(t *testing.T) {
 	} {
 		themes = append(themes, Solid(color), Theme{Accent: color})
 	}
-	c := Content{Title: "Title", Text: "Text", Label: "Label", Author: "Author", Role: "Role", Date: "Date", Place: "Place", Action: "Action", Site: "Site"}
+	c := Content{Title: "Title", Text: "Text", Label: "Label", Author: "Author", Role: "Role", Date: "Date", Place: "Place", Action: "Action", Price: "£9", Site: "Site"}
 	for _, theme := range themes {
 		c.Theme = theme
 		for _, d := range All() {
@@ -310,6 +338,34 @@ func TestContrast(t *testing.T) {
 				}
 			}
 			visit(d.Draw(c), "", "")
+		}
+	}
+}
+
+// TestReceiptItems checks how lines become items.
+func TestReceiptItems(t *testing.T) {
+	r, err := satori.New(satori.Config{Fonts: geist.Fonts()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, want := range map[string][]string{
+		"Tea | 2":                 {">Tea<", ">2<"},
+		"a|b | 2\r\n\n  Cake":     {">2<", ">Cake<"},
+		"1a\n2a\n3a\n4a\n5a":      {">4a<", ">5a<"},
+		"1a\n2a\n3a\n4a\n5a\n6a":  {">4a<", ">+<", ">2<"},
+		"| 2\nNo price here |\n|": {">2<", ">price<"},
+	} {
+		result, err := r.SVG(context.Background(), Receipt(Content{Title: "Title", Text: text}), satori.Options{Width: Width, Height: Height, TextElements: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range want {
+			if !strings.Contains(result.SVG, s) {
+				t.Errorf("%q lacks %s", text, s)
+			}
+		}
+		if strings.Contains(result.SVG, ">6a<") {
+			t.Errorf("%q shows too many items", text)
 		}
 	}
 }

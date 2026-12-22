@@ -16,6 +16,7 @@ satori-go is a Go port of Vercel's Satori 0.67.1. Being the same as Satori is th
 | `cmd/satori` | The command line |
 | `fonts` | Embedded fonts |
 | `parity` | Comparison with recordings of the real Satori |
+| `docs/internals.md` | How it works, its dependencies, and how close it is to Satori |
 | `skills`, `llms.txt` | Docs for agents that use the library |
 
 ## Commands

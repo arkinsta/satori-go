@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"math"
@@ -223,17 +224,34 @@ func applyStyleSheets(env *renderEnv, root any, vp viewport, validation styleVal
 	return applyStyleSheetsWith(env, func(css string) string { return env.engine.parseCSS(css) }, root, vp, validation, containers)
 }
 
+// StyleSheet is a parsed stylesheet that renders share, so it's never modified.
+type StyleSheet struct{ items []any }
+
+// ParseStyleSheet parses a stylesheet for Options.StyleSheet.
+func ParseStyleSheet(ctx context.Context, css string) (sheet *StyleSheet, err error) {
+	defer boundary(&err)
+	engine, err := acquireLayoutEngine(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer engine.release()
+	return &StyleSheet{parseCSSJSON(engine.parseCSS(css))}, nil
+}
+
 func applyStyleSheetsWith(env *renderEnv, parseCSS func(css string) string, root any, vp viewport, validation styleValidation, containers *containerQueries) any {
 	var sheets []string
 	collectStyleSheets(root, &sheets, vp, 0)
-	if len(sheets) == 0 {
+	if len(sheets) == 0 && env.styleSheet == nil {
 		return root
 	}
 
-	parsed := make([][]any, len(sheets))
-	for i, css := range sheets {
+	parsed := make([][]any, 0, len(sheets)+1)
+	if env.styleSheet != nil {
+		parsed = append(parsed, env.styleSheet.items)
+	}
+	for _, css := range sheets {
 		env.tick()
-		parsed[i] = parseCSSJSON(parseCSS(css))
+		parsed = append(parsed, parseCSSJSON(parseCSS(css)))
 	}
 	state := &cssCompileState{viewport: vp, layers: map[string]int{}, properties: &Obj{}}
 	// Feature queries aren't errors, so they're not reported.

@@ -10,5 +10,6 @@ license = "MPL-2.0"
 crate-type = ["cdylib"]
 
 [dependencies]
+# resvg 0.51.0 with patches/ applied, see ../build.sh.
 # No text (satori-go emits paths), no system fonts, no gzip.
-resvg = { version = "0.51", default-features = false, features = ["raster-images"] }
+resvg = { path = "../vendor/resvg", default-features = false, features = ["raster-images"] }

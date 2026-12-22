@@ -72,6 +72,10 @@ type Config struct {
 	// TailwindConfig is the theme of `tw` props, like in tailwind.config.js,
 	// e.g. {"theme": {"extend": {"colors": {"brand": "#f00"}}}}.
 	TailwindConfig map[string]any
+	// Stylesheet is CSS for all renders, such as what Tailwind generates. It's
+	// like a <style> element before those in the input, but only parsed once.
+	// Resets in it can change the cards of the templates package.
+	Stylesheet string
 	// Strict fails a render with an unsupported or invalid style, like the
 	// original does by default. Otherwise the declaration is ignored, like in
 	// browsers, and reported in Result.Warnings. Remote images that aren't
@@ -140,11 +144,12 @@ type Result struct {
 // Renderer draws images. It parses the fonts once, and is safe for concurrent
 // use, so make one and keep it.
 type Renderer struct {
-	config   Config
-	limits   Limits
-	fonts    []*engine.FontFile
-	tailwind *engine.Obj
-	client   *fetch.Client
+	config     Config
+	limits     Limits
+	fonts      []*engine.FontFile
+	tailwind   *engine.Obj
+	stylesheet *engine.StyleSheet
+	client     *fetch.Client
 }
 
 // Locales are the values of Font.Lang.
@@ -170,6 +175,15 @@ func New(c Config) (*Renderer, error) {
 			return nil, fmt.Errorf("invalid TailwindConfig: %w", err)
 		}
 		r.tailwind = config.(*engine.Obj)
+	}
+	if c.Stylesheet != "" {
+		if limit := r.limits.MaxStyleBytes; limit > 0 && len(c.Stylesheet) > limit {
+			return nil, &LimitError{Limit: "MaxStyleBytes", Max: int64(limit)}
+		}
+		var err error
+		if r.stylesheet, err = engine.ParseStyleSheet(context.Background(), c.Stylesheet); err != nil {
+			return nil, fmt.Errorf("invalid Stylesheet: %w", err)
+		}
 	}
 	if c.Remote != nil {
 		r.client = c.Remote.client(r.limits)
@@ -243,6 +257,7 @@ func (r *Renderer) svg(ctx context.Context, element Element, o Options) (*Result
 		Debug:            o.Debug,
 		GraphemeImages:   o.GraphemeImages,
 		TailwindConfig:   r.tailwind,
+		StyleSheet:       r.stylesheet,
 		Strict:           r.config.Strict,
 		KeepColors:       o.KeepColors,
 		PointScaleFactor: o.Scale,

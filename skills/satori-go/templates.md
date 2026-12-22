@@ -69,17 +69,39 @@ Fields that a template doesn't list are ignored. Only `Title` is needed. There a
 | `Frame` | a title in a fine frame, with details at the corners | Title, Text, Label, Date, Place, Site, Logo |
 | `Beam` | a title beside rays of light | Title, Text, Site, Logo |
 | `Profile` | a person | Title, Text, Role, Avatar, Site, Logo |
+| `Certificate` | courses and awards, with a seal | Title, Text, Label, Author, Role, Date, Site, Logo |
+| `Receipt` | orders and payments, with the items | Title, Text, Label, Price, Date, Place, Site, Logo |
+| `Product` | something for sale, with its price | Title, Text, Label, Price, Action, Image, Site, Logo |
 
 To choose one by name, look for it in `templates.All()`, which has the name, description, fields and function of each.
 
 ## Fields
 
 - `Title`: the main text. In `Statement`, `*words*` in asterisks stand out.
-- `Text`: a sentence. In `Code` it's the snippet, of which nine lines are shown, and in `Prompt` it's what's in the input.
+- `Text`: a sentence. In `Code` it's the snippet, of which nine lines are shown, in `Prompt` it's what's in the input, and in `Receipt` the items.
 - `Label`: a word or two, such as a category.
 - `Author`, `Role`, `Date`, `Place`, `Action`, `Site`: short texts. They're written as given, so format dates yourself.
+- `Price`: with its currency, like `"£49"`. It's the sticker of `Product`, and the total of `Receipt`.
 - `Logo`, `Avatar`, `Image`: a `[]byte`, a data URI, or a URL, which needs `Config.Remote`. Without an `Image`, templates that show one draw shapes. An image that can't be loaded or decoded fails the render, so check uploads of users first.
 - `Values`: the bars of `Chart`. The last one stands out.
+
+## Certificates and receipts
+
+- `Certificate`: `Title` is the name of the person, `Label` is e.g. "Certificate of completion", `Text` is what they did, and `Author` and `Role` are who signs it.
+- `Receipt`: `Text` has an item in each line, with its price after a `|`. Five lines fit; of more items, the first four and the number of others are shown. Add up `Price` yourself: it isn't checked.
+
+```
+templates.Receipt(templates.Content{
+	Title: "Thanks for your order",
+	Label: "Order 2048",
+	Text:  "Flat white | £3.40\nAlmond croissant | £3.90",
+	Price: "£7.30",
+	Date:  "8 October",
+	Site:  "Northwind Coffee",
+})
+```
+
+They're pictures to share, not proof: don't use them as the official record of a payment or a qualification.
 
 ## Themes
 

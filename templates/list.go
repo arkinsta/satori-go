@@ -40,5 +40,8 @@ func All() []Template {
 		{"frame", "a title in a fine frame, with details at the corners", []string{"Title", "Text", "Label", "Date", "Place", "Site", "Logo"}, Frame},
 		{"beam", "a title beside rays of light", []string{"Title", "Text", "Site", "Logo"}, Beam},
 		{"profile", "a person", []string{"Title", "Text", "Role", "Avatar", "Site", "Logo"}, Profile},
+		{"certificate", "courses and awards, with a seal", []string{"Title", "Text", "Label", "Author", "Role", "Date", "Site", "Logo"}, Certificate},
+		{"receipt", "orders and payments, with the items", []string{"Title", "Text", "Label", "Price", "Date", "Place", "Site", "Logo"}, Receipt},
+		{"product", "something for sale, with its price", []string{"Title", "Text", "Label", "Price", "Action", "Image", "Site", "Logo"}, Product},
 	}
 }

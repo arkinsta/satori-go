@@ -91,6 +91,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		format     = flags.String("format", "", "input format: html or json")
 		outFormat  = flags.String("to", "", "output format: svg or png")
 		tailwind   = flags.Bool("tailwind", false, "apply class attributes of HTML as Tailwind classes, not only tw attributes")
+		css        = flags.String("css", "", "CSS `file` to apply, e.g. what Tailwind generates")
 		theme      = flags.String("tailwind-config", "", "JSON `file` with a Tailwind config")
 		remote     = flags.Bool("allow-remote", false, "load remote images from any public host over https")
 		background = flags.String("background", "", "background `color` of PNG images, e.g. #ffffff")
@@ -166,6 +167,13 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		if err := json.Unmarshal(data, &config.TailwindConfig); err != nil {
 			return fmt.Errorf("%s: %w", *theme, err)
 		}
+	}
+	if *css != "" {
+		data, err := os.ReadFile(*css)
+		if err != nil {
+			return err
+		}
+		config.Stylesheet = string(data)
 	}
 	options := satori.Options{Width: *width, Height: *height, Scale: *scale, Debug: *debug}
 	if *background != "" {

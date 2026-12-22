@@ -24,6 +24,8 @@ func TestRun(t *testing.T) {
 		{args: []string{"-width", "50", "-height", "0", "-"}, input: ` {"type":"p","props":{"children":"Hi"}}`, stdout: `<svg width="50" height="`},
 		{args: []string{"-to", "png", "-background", "#fff", "-width", "9", "-height", "9", "-"}, input: `<p>Hi</p>`, stdout: "\x89PNG"},
 		{args: []string{"-tailwind", "-"}, input: `<p class="p-4 nope">Hi</p>`, stdout: "<svg", stderr: `"nope"`},
+		{args: []string{"-css", "../../examples/tailwind/tailwind.css", "../../examples/tailwind/card.html"}, stdout: "<svg"},
+		{args: []string{"-css", "missing.css", "-"}, fails: "missing.css"},
 		{args: []string{"-font", "Body:700=../../fonts/geist/Geist-Bold.ttf", "-"}, input: `<p style="font-family:Bodi">Hi</p>`, stdout: "<svg", stderr: `Did you mean "Body"?`},
 		{args: []string{"-quiet", "-"}, input: `<p style="colour:red">Hi</p>`, stdout: "<svg"},
 		{args: []string{"-strict", "-"}, input: `<p style="position:nowhere">Hi</p>`, fails: "position"},

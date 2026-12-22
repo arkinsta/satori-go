@@ -5,13 +5,17 @@
 # Binaryen (wasm-opt, wasm-dis and wasm-as).
 set -eu
 cd "$(dirname "$0")"
-TAFFY=0.14.0
-TAFFY_SHA256=${TAFFY_SHA256:-639627c87f43b9181c811f40a6296409e093a17bc761214cba3c15df74f86b99}
-rm -rf vendor && mkdir -p vendor/taffy
-curl -sSfL -o vendor/taffy.crate "https://static.crates.io/crates/taffy/taffy-$TAFFY.crate"
-echo "$TAFFY_SHA256  vendor/taffy.crate" | shasum -a 256 -c - >/dev/null
-tar -xzf vendor/taffy.crate -C vendor/taffy --strip-components=1
-for p in layout/patches/*.patch; do patch -s -p1 -d vendor/taffy < "$p"; done
+rm -rf vendor && mkdir vendor
+# Unpacks a crate, and applies our patches to it.
+vendor() { # name version sha256 module
+  mkdir "vendor/$1"
+  curl -sSfL -o "vendor/$1.crate" "https://static.crates.io/crates/$1/$1-$2.crate"
+  echo "$3  vendor/$1.crate" | shasum -a 256 -c - >/dev/null
+  tar -xzf "vendor/$1.crate" -C "vendor/$1" --strip-components=1
+  for p in "$4"/patches/*.patch; do patch -s -p1 -d "vendor/$1" < "$p"; done
+}
+vendor taffy 0.14.0 639627c87f43b9181c811f40a6296409e093a17bc761214cba3c15df74f86b99 layout
+vendor resvg 0.51.0 30b1d5d388d99fc4d575e4bb7c649638990e4468b1f4ac17ac6a92f974f96851 raster
 FLAGS="--remap-path-prefix=$(pwd)=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo"
 for m in layout raster; do
   # Drawing is several times faster with SIMD. Layout wouldn't use it.

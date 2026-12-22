@@ -1,0 +1,108 @@
+--- a/src/image.rs
++++ b/src/image.rs
+@@ -170,14 +170,104 @@
+         }
+     }
+ 
++    /// The source pixels that a pixel of a smaller image covers, with the share
++    /// of each. The shares add up to 1.
++    fn coverage(from: u32, to: u32) -> Vec<(usize, Vec<f32>)> {
++        let ratio = f64::from(from) / f64::from(to);
++        (0..to)
++            .map(|i| {
++                let start = f64::from(i) * ratio;
++                let end = (start + ratio).min(f64::from(from));
++                let first = (start as usize).min(from as usize - 1);
++                let last = (end.ceil() as usize).clamp(first + 1, from as usize);
++                let shares = (first..last)
++                    .map(|p| {
++                        let covered = end.min(p as f64 + 1.0) - start.max(p as f64);
++                        (covered.max(0.0) / ratio) as f32
++                    })
++                    .collect();
++                (first, shares)
++            })
++            .collect()
++    }
++
++    /// Makes an image smaller. Each pixel is the average of all that it covers.
++    fn shrink(image: &tiny_skia::Pixmap, width: u32, height: u32) -> Option<tiny_skia::Pixmap> {
++        let mut result = tiny_skia::Pixmap::new(width, height)?;
++        let columns = coverage(image.width(), width);
++        let rows = coverage(image.height(), height);
++        let stride = image.width() as usize * 4;
++        // First the rows, because adding whole rows is fast.
++        let mut sums = vec![0f32; stride];
++        for ((first, shares), line) in rows
++            .iter()
++            .zip(result.data_mut().chunks_exact_mut(width as usize * 4))
++        {
++            sums.fill(0.0);
++            for (row, share) in image.data()[first * stride..]
++                .chunks_exact(stride)
++                .zip(shares)
++            {
++                // The compiler uses SIMD for groups of a fixed size.
++                let (groups, rest) = sums.as_chunks_mut::<16>();
++                let (row_groups, row_rest) = row.as_chunks::<16>();
++                for (sums, values) in groups.iter_mut().zip(row_groups) {
++                    let values = values.map(f32::from);
++                    for i in 0..16 {
++                        sums[i] += share * values[i];
++                    }
++                }
++                for (sum, value) in rest.iter_mut().zip(row_rest) {
++                    *sum += share * f32::from(*value);
++                }
++            }
++            for ((first, shares), pixel) in columns.iter().zip(line.chunks_exact_mut(4)) {
++                let mut total = [0.5f32; 4];
++                for (sum, share) in sums[first * 4..].chunks_exact(4).zip(shares) {
++                    for c in 0..4 {
++                        total[c] += share * sum[c];
++                    }
++                }
++                for c in 0..4 {
++                    pixel[c] = total[c] as u8;
++                }
++            }
++        }
++        Some(result)
++    }
++
+     pub(crate) fn render_raster(
+         image: &usvg::ImageKind,
+         transform: tiny_skia::Transform,
+         rendering_mode: usvg::ImageRendering,
+         pixmap: &mut tiny_skia::PixmapMut,
+     ) -> Option<()> {
+-        let raster = decode_raster(image)?;
++        let mut raster = decode_raster(image)?;
++        let mut transform = transform;
+ 
++        // The filters below look at a few pixels around a point, and miss the
++        // others when the image gets smaller.
++        if !matches!(
++            rendering_mode,
++            ImageRendering::OptimizeSpeed | ImageRendering::CrispEdges | ImageRendering::Pixelated
++        ) {
++            let (w, h) = (raster.width(), raster.height());
++            let shrunk = |size: u32, scale: f32| {
++                // Close to the full size, that would only blur it.
++                if scale < 0.8 {
++                    ((size as f32 * scale).ceil() as u32).clamp(1, size)
++                } else {
++                    size
++                }
++            };
++            let to_w = shrunk(w, transform.sx.hypot(transform.ky));
++            let to_h = shrunk(h, transform.kx.hypot(transform.sy));
++            if to_w < w || to_h < h {
++                raster = shrink(&raster, to_w, to_h)?;
++                transform = transform.pre_scale(w as f32 / to_w as f32, h as f32 / to_h as f32);
++            }
++        }
++
+         let rect = tiny_skia::Size::from_wh(raster.width() as f32, raster.height() as f32)?
+             .to_rect(0.0, 0.0)?;
+ 

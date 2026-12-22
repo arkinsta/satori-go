@@ -40,12 +40,15 @@ const (
 // Content is what a card shows. Images are a URL, a data URI, or a []byte.
 type Content struct {
 	Title string
-	// Text is a sentence below the title, or e.g. the code in Code.
+	// Text is a sentence below the title, the code in Code, or the items in
+	// Receipt.
 	Text string
 	// Label is a word or two, e.g. a category.
 	Label string
 	// Action is e.g. "Get a ticket".
 	Author, Role, Date, Place, Action string
+	// Price is written as given, like "£24".
+	Price string
 	// Site is the name of the site or product.
 	Site                string
 	Logo, Avatar, Image any

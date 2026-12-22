@@ -1,6 +1,6 @@
 ---
 name: satori-go
-description: Generate images in Go with github.com/arkinsta/satori-go - Open Graph images, social cards, banners, badges - from templates, Go elements, HTML and CSS, or JSON. Covers the 24 ready-made templates, the API, fonts, supported CSS and its gotchas, serving images over HTTP, the command line, and safe use with untrusted input. Use when a Go project needs to draw a PNG or SVG from text and styles, when code imports satori-go, or when such an image looks wrong.
+description: Generate images in Go with github.com/arkinsta/satori-go - Open Graph images, social cards, banners, badges, certificates, receipts, product cards - from templates, Go elements, HTML and CSS, or JSON. Covers the 27 ready-made templates, the API, fonts, supported CSS and its gotchas, serving images over HTTP, the command line, and safe use with untrusted input. Use when a Go project needs to draw a PNG or SVG from text and styles, when code imports satori-go, or when such an image looks wrong.
 ---
 
 # satori-go
@@ -11,7 +11,7 @@ Most mistakes don't return an error. Text is cut off, overflows or has boxes for
 
 ## Workflow
 
-1. **Try a template first.** 24 cards cover articles, launches, events, quotes, charts and more. They handle long titles, missing fields and right-to-left text. See [templates.md](templates.md).
+1. **Try a template first.** 27 cards cover articles, launches, events, quotes, charts, certificates, receipts, products and more. They handle long titles, missing fields and right-to-left text. See [templates.md](templates.md).
 2. **Otherwise build a tree** with `satori.El`, or write HTML. Prefer `El` when text comes from users: it needs no escaping.
 3. **Render with `RenderPNG`** while developing, and fix every warning. `PNG` doesn't return them.
 4. **Look at the image**, with the longest and the shortest text it will get.
@@ -135,7 +135,7 @@ satori.Config{Fonts: []satori.Font{{Data: data}}}
 
 ## Images
 
-`src` of an `img` is a `[]byte`, a data URI, or a URL. Give it a `width` and `height`.
+`src` of an `img` is a `[]byte`, a data URI, or a URL. Give it a `width` and `height`. Large photos are smoothed when they're shown smaller, but take longer: about a second for 12 megapixels. Resize them first if they're used often.
 
 URLs aren't loaded, with a warning, unless you set `Config.Remote`. Name the hosts, or anyone who controls the input can make the server fetch any public address:
 
@@ -158,6 +158,7 @@ satori.Config{Remote: &satori.RemotePolicy{AllowHosts: []string{"images.example.
 - `overflow: hidden` on an ancestor can cut the borders of rotated elements at the wrong place. The image is cut at its edges anyway, so the root doesn't need it.
 - Not supported: tables, animations, columns, scrolling, hyphenation, `mask-mode`, `subgrid`. Such properties are ignored with a warning. A `<table>` has no rows and columns, and no warning says so: use `display: grid`.
 - `tw` takes Tailwind 3 classes for spacing, sizes, flexbox, typography, colors, borders, radius, shadows and opacity. Others are ignored with a warning.
+- For all Tailwind classes, generate CSS with `npx @tailwindcss/cli -i input.css -o tailwind.css --minify`, set `Config.Stylesheet` to it (command line: `-css`), and use `class` instead of `tw`. Write class names in full, and generate the CSS again after changing them. Keep templates on a renderer without it.
 
 The [README](https://github.com/arkinsta/satori-go#supported-css) lists all of the supported CSS.
 
