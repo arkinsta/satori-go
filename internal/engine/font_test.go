@@ -62,6 +62,7 @@ func fontSHA(s string) string {
 }
 
 func TestFontGlyphs(t *testing.T) {
+	t.Parallel()
 	type fixture struct {
 		Glyphs                             int
 		Upem, Ascender, Descender, LineGap float64

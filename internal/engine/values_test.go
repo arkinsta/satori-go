@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -388,8 +389,11 @@ func TestValuesHostile(t *testing.T) {
 		inputs = append(inputs, strings.Repeat(s, n/len(s)), "calc("+strings.Repeat(s, n/len(s)), "url("+strings.Repeat(s, n/len(s))+")")
 	}
 	inputs = append(inputs, "calc(1"+strings.Repeat("+1", n)+")", "calc("+strings.Repeat("(", 150)+"1"+strings.Repeat(")", 150)+")")
-	for _, input := range inputs {
-		valuesParseAll(t, input)
+	for i, input := range inputs {
+		t.Run(strconv.Itoa(i), func(t *testing.T) {
+			t.Parallel() // It takes most of the time of a race run.
+			valuesParseAll(t, input)
+		})
 	}
 	if m := parseMath("calc(1"+strings.Repeat("+1", n)+")", valuesResolveLength); m == nil || m.evaluate(0) != n+1 {
 		t.Error("long sum failed")
