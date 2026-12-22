@@ -23,11 +23,12 @@ const (
 	// cssMaxNesting is how deep rules and conditions may be nested.
 	cssMaxNesting = 200
 	// These bound the work and memory of a stylesheet: the compound selectors
-	// that are tested, the rules that match elements, and the declarations that
-	// are merged. They're far beyond real stylesheets.
+	// that are tested, the rules that match elements, the declarations that are
+	// merged, and those that are left in the styles of all elements. They're far beyond real stylesheets.
 	cssMaxMatchSteps   = 100_000_000
 	cssMaxMatches      = 5_000_000
 	cssMaxDeclarations = 5_000_000
+	cssMaxStyles       = 1_000_000
 	// cssMemoThreshold is after how many steps for one element the results of
 	// matching are remembered, which keeps backtracking polynomial.
 	cssMemoThreshold = 4096
@@ -822,8 +823,9 @@ type rebuildContext struct {
 	// units is for container units, see resolveContainerUnits.
 	units *containerUnits
 	// contents are the parsed values of resolved `content`.
-	contents     map[string][]any
-	declarations int
+	contents map[string][]any
+	// declarations are merged, and styles are left.
+	declarations, styles int
 }
 
 // rebuild rebuilds the children with the styles of the stylesheets, and the
@@ -922,6 +924,7 @@ func (c *rebuildContext) generateContent(node *cssElement, pseudo string, matche
 	children := make([]any, 0, len(parts))
 	for _, raw := range parts {
 		if s, ok := raw.(string); ok {
+			c.env.charge(len(s), path)
 			children = append(children, s)
 			continue
 		}
@@ -953,6 +956,8 @@ func (c *rebuildContext) generateContent(node *cssElement, pseudo string, matche
 			counter.Path = path
 			child = counter
 		}
+		s, _ := child.(string)
+		c.env.charge(len(s), path)
 		children = append(children, child)
 	}
 	e := newElement("::"+pseudo, obj("style", style, "children", children))
@@ -1251,6 +1256,9 @@ func (c *rebuildContext) cascade(node *cssElement, pseudo string, matched []matc
 		entries = append(entries, objEntry{stylesheetPropertyName(m.declaration.name), m.declaration.value})
 	}
 	style := cascadeEntries(entries)
+	if c.styles += style.Len() + len(values); c.styles > cssMaxStyles {
+		cssTooComplex()
+	}
 	if pseudo == "" {
 		c.setStyle(node, style)
 	}

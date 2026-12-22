@@ -53,7 +53,7 @@ func Ticket(p Content) *satori.Node {
 	t := p.Theme.or(Theme{Background: "#0c1f17", Accent: "#b8f34a"})
 	_, far := sides(p.Title)
 	ink := on(t.Accent)
-	soft := mix(ink, 70, t.Accent)
+	soft := faded(ink, 70, t.Accent, 4.5)
 	var bars []any
 	random := seeded(p.Author + p.Title)
 	for width := 0; width < 270; {
@@ -81,7 +81,7 @@ func Ticket(p Content) *satori.Node {
 			div(style{"position": "absolute", "top": 365, "left": 32, "width": 316, "borderTop": "3px dashed " + soft}),
 			notch("left"), notch("right"),
 			div(style{"position": "absolute", "left": 36, "bottom": 36, "width": 308, "display": "flex", "overflow": "hidden"}, bars...)),
-		column(t, p, 84, 560, 3),
+		column(t, p, low(p.Title, 84, 38, 560, 230), 560, 3),
 		div(style{"display": "flex", "flexDirection": "column", "gap": 20, "width": 560},
 			facts(p.Date, p.Place), brand(p.Site, p.Logo, 28)),
 	)
@@ -103,7 +103,7 @@ func facts(list ...string) any {
 // Book is for books, papers and reports. Image is the cover. Without one, the
 // title is on a plain cover.
 func Book(p Content) *satori.Node {
-	t := p.Theme.or(Theme{Background: "#efe9dd", Text: "#221d14", Muted: "#756c5b", Accent: "#1f4d3a"})
+	t := p.Theme.or(Theme{Background: "#efe9dd", Text: "#221d14", Muted: "#6c6352", Accent: "#1f4d3a"})
 	near, _ := sides(p.Title)
 	ink := on(t.Accent)
 	cover := style{
@@ -115,7 +115,7 @@ func Book(p Content) *satori.Node {
 		inside = picture(p.Image, style{"width": "100%", "height": "100%", "objectFit": "cover"})
 	} else {
 		inside = div(style{"display": "flex", "flexDirection": "column", "justifyContent": "space-between", "height": "100%", "boxSizing": "border-box", "padding": "40px 32px 36px 44px"},
-			div(heading(t, p.Title, 46, 26, 254, 5), p.Title),
+			div(heading(t, p.Title, low(p.Title, 46, 26, 254, 160), 26, 254, 5), p.Title),
 			div(style{"position": "absolute", "left": 70, "top": 212, "width": 190, "height": 190, "borderRadius": "50%", "border": "2px solid " + mix(ink, 45, t.Accent)}),
 			div(style{"position": "absolute", "left": 110, "top": 252, "width": 110, "height": 110, "borderRadius": "50%", "backgroundColor": mix(ink, 85, t.Accent)}),
 			text(p.Author, clamp(1, style{"fontSize": 20, "maxWidth": 254})))
@@ -125,7 +125,7 @@ func Book(p Content) *satori.Node {
 			// The fold.
 			div(style{"position": "absolute", "top": 0, near: 0, "width": 26, "height": "100%", "backgroundImage": "linear-gradient(90deg, rgba(255, 255, 255, .18), rgba(0, 0, 0, .22) 75%, rgba(0, 0, 0, 0))"})),
 		div(style{"display": "flex", "flexDirection": "column", "width": 620},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 18})),
+			text(p.Label, clamp(1, style{"color": t.label(), "fontWeight": 500, "marginBottom": 18})),
 			div(heading(t, p.Title, 72, 38, 620, 4), p.Title),
 			text(p.Text, clamp(3, style{"marginTop": 22, "color": t.Muted})),
 			text(joined(p.Author, p.Date), clamp(1, style{"marginTop": 28, "fontWeight": 500})),
@@ -186,22 +186,18 @@ func Phone(p Content) *satori.Node {
 		},
 			visual(t, p.Image, style{"width": 310, "height": 676, "borderRadius": 45}),
 			div(style{"position": "absolute", "top": 26, "left": 117, "width": 100, "height": 28, "borderRadius": 14, "backgroundColor": "#101012"})),
-		div(style{"position": "relative", "display": "flex", "flexDirection": "column"}, column(t, p, 84, 510, 4), button),
+		div(style{"position": "relative", "display": "flex", "flexDirection": "column"}, column(t, p, low(p.Title, 84, 38, 510, 200), 510, 4), button),
 		brandRow(p),
 	)
 }
 
 // Inset is a title in a field of color, with a photo set into it.
 func Inset(p Content) *satori.Node {
-	t := p.Theme.or(Solid("#0b6e4f"))
+	t := p.Theme.or(Theme{Background: "#0b6e4f", Text: "#ffffff", Accent: "#3a9c78"})
 	_, far := sides(p.Title)
-	if t.Accent == t.Background {
-		// So that the shapes without a photo are visible.
-		t.Accent = shift(t.Accent, 0.12, 1, 0)
-	}
 	return canvas(t, p.Title, style{"justifyContent": "space-between"},
 		visual(t, p.Image, style{"position": "absolute", "top": 28, far: 28, "width": 520, "height": 574, "borderRadius": 28}),
-		column(t, p, 80, 530, 5),
+		column(t, p, low(p.Title, 80, 38, 530, 290), 530, 5),
 		brandRow(p),
 	)
 }
@@ -213,7 +209,7 @@ func Photo(p Content) *satori.Node {
 	back := picture(p.Image, style{"position": "absolute", "top": 0, "left": 0, "width": Width, "height": Height, "objectFit": "cover"})
 	// For contrast, also on light photos.
 	shade := strings.Join([]string{
-		mix(t.Background, 72, "transparent"), mix(t.Background, 30, "transparent") + " 34%", mix(t.Background, 70, "transparent") + " 62%", mix(t.Background, 94, "transparent"),
+		mix(t.Background, 82, "transparent"), mix(t.Background, 50, "transparent") + " 30%", mix(t.Background, 74, "transparent") + " 55%", mix(t.Background, 94, "transparent"),
 	}, ", ")
 	if back == nil {
 		shade = mix(t.Background, 0, "transparent") + " 45%, " + mix(t.Background, 70, "transparent")
@@ -254,7 +250,7 @@ func Stack(p Content) *satori.Node {
 	return canvas(t, p.Title, style{"justifyContent": "center"},
 		satori.Fragment(sheets...),
 		div(style{"display": "flex", "flexDirection": "column", "width": 540, "marginInlineStart": 532},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 16})),
+			text(p.Label, clamp(1, style{"color": t.label(), "fontWeight": 500, "marginBottom": 16})),
 			column(t, p, 80, 540, 4),
 			spaced(brand(p.Site, p.Logo, 28), 40)),
 	)
@@ -295,9 +291,9 @@ func Code(p Content) *satori.Node {
 	return canvas(t, p.Title, style{"justifyContent": "space-between"},
 		window,
 		div(style{"display": "flex", "flexDirection": "column", "width": 450},
-			text(p.Label, clamp(1, style{"color": t.Accent, "fontWeight": 500, "marginBottom": 16})),
+			text(p.Label, clamp(1, style{"color": t.label(), "fontWeight": 500, "marginBottom": 16})),
 			div(heading(t, p.Title, 72, 38, 450, 6), p.Title)),
-		brandRow(p),
+		div(style{"position": "relative", "display": "flex"}, brandIn(p.Site, p.Logo, 32, 380)),
 	)
 }
 
@@ -330,7 +326,7 @@ func Profile(p Content) *satori.Node {
 		div(circle(400, style{"backgroundColor": t.Accent, "overflow": "hidden", "display": "flex", "alignItems": "center", "justifyContent": "center"}), portrait),
 		div(style{"position": "relative", "display": "flex", "flexDirection": "column", "width": 540},
 			div(heading(t, p.Title, 100, 36, 540, 3), p.Title),
-			text(p.Role, clamp(2, style{"marginTop": 20, "fontSize": 32, "fontWeight": 500, "color": t.Accent, "lineHeight": 1.3})),
+			text(p.Role, clamp(2, style{"marginTop": 20, "fontSize": 32, "fontWeight": 500, "color": t.label(), "lineHeight": 1.3})),
 			text(p.Text, clamp(3, style{"marginTop": 14, "color": t.Muted}))),
 		brandRow(p),
 	)

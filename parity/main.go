@@ -393,7 +393,7 @@ func render(ctx context.Context, f fixture) (*engine.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tree, err = engine.Prepare(revive(tree), engine.Limits{MaxDepth: 1000}); err != nil {
+	if tree, err = engine.Prepare(context.Background(), revive(tree), engine.Limits{MaxDepth: 1000}); err != nil {
 		return nil, err
 	}
 	return engine.Render(ctx, tree, o)

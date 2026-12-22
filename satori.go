@@ -74,7 +74,8 @@ type Config struct {
 	TailwindConfig map[string]any
 	// Strict fails a render with an unsupported or invalid style, like the
 	// original does by default. Otherwise the declaration is ignored, like in
-	// browsers, and reported in Result.Warnings.
+	// browsers, and reported in Result.Warnings. Remote images that aren't
+	// allowed fail it too.
 	Strict bool
 }
 
@@ -232,7 +233,7 @@ func (r *Renderer) svg(ctx context.Context, element Element, o Options) (*Result
 	if err != nil {
 		return nil, err
 	}
-	tree, err = engine.Prepare(tree, r.limits.engine())
+	tree, err = engine.Prepare(ctx, tree, r.limits.engine())
 	if err != nil {
 		return nil, err
 	}
@@ -289,10 +290,16 @@ func (r *Renderer) checkCanvas(width, height float64) error {
 }
 
 func (r *Renderer) fetch(ctx context.Context, url string) ([]byte, string, error) {
-	if r.client == nil {
-		return nil, "", ErrRemoteDisabled
+	var data []byte
+	var contentType string
+	err := ErrRemoteDisabled
+	if r.client != nil {
+		data, contentType, err = r.client.Fetch(ctx, url)
 	}
-	return r.client.Fetch(ctx, url)
+	if r.config.Strict && (errors.Is(err, ErrRemoteDisabled) || errors.Is(err, ErrBlockedURL)) {
+		err = &engine.FatalError{Err: err}
+	}
+	return data, contentType, err
 }
 
 // assetLoader parses fonts that LoadAdditionalAsset returns.
@@ -397,11 +404,13 @@ type Limits struct {
 	// images, they include Options.Scale.
 	MaxDimension int
 	MaxPixels    int64
-	// MaxNodes and MaxDepth bound the tree of elements.
+	// MaxNodes and MaxDepth bound the tree of elements. Lists of children count
+	// as a level too, so elements with siblings can be nested half as deep.
 	MaxNodes, MaxDepth int
 	// MaxPropsPerNode bounds the attributes and the styles of an element.
 	MaxPropsPerNode int
-	// MaxTextLength is the size of all text, in bytes.
+	// MaxTextLength is the size of all text in bytes, with that of <style>
+	// elements. The text that `content` adds has the same limit again.
 	MaxTextLength int
 	// MaxStyleBytes is the size of all styles and attributes, except for images.
 	MaxStyleBytes int
@@ -539,9 +548,11 @@ type InternalError = engine.InternalError
 
 var (
 	// ErrRemoteDisabled is returned for images from the network without
-	// Config.Remote.
+	// Config.Remote if Config.Strict is set. Otherwise, the image is left out
+	// with a warning.
 	ErrRemoteDisabled = errors.New("remote images are disabled, see Config.Remote")
-	// ErrBlockedURL is returned for images that RemotePolicy doesn't allow.
+	// ErrBlockedURL is returned for images that RemotePolicy doesn't allow if
+	// Config.Strict is set. Otherwise, the image is left out with a warning.
 	ErrBlockedURL = fetch.ErrBlocked
 	// ErrRasterizer is returned when an image can't be drawn, e.g. because it
 	// needs more than Limits.MaxRasterMemory.

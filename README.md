@@ -52,7 +52,7 @@ Complete programs are in [examples](examples).
 
 ## Templates
 
-The [templates](templates) package has 24 ready-made cards, for 1200 × 630:
+The [templates](templates) package has 24 ready-made cards. Draw them at 1200 × 630, and use `Options.Scale` for more pixels:
 
 ```go
 card := templates.Article(templates.Content{
@@ -89,6 +89,25 @@ satori -template event -set title="Harbour Conf" -set date="8 October" -accent "
 ```
 
 `satori -help` lists the flags. Warnings go to standard error.
+
+## AI agents
+
+[skills/satori-go](skills/satori-go/SKILL.md) teaches coding agents to use satori-go: complete programs, templates, rules, and what goes wrong. In a project that uses satori-go, this copies the skill of the installed version for Claude Code. For other agents, change the folder:
+
+```
+mkdir -p .claude/skills && cp -R "$(go list -m -f '{{.Dir}}' github.com/arkinsta/satori-go)/skills/satori-go" .claude/skills/ && chmod -R u+w .claude/skills/satori-go
+```
+
+Or add this to the `AGENTS.md` of your project:
+
+```
+Images are drawn with github.com/arkinsta/satori-go. Before changing them, read
+skills/satori-go/SKILL.md in the folder that this command prints:
+go list -m -f '{{.Dir}}' github.com/arkinsta/satori-go
+After changing them, render a PNG, fix all warnings, and look at the image.
+```
+
+[llms.txt](llms.txt) links to the docs. Agents that change satori-go itself follow [AGENTS.md](AGENTS.md).
 
 ## Supported CSS
 
@@ -128,8 +147,10 @@ The tree, the styles, and the HTML or JSON may come from an attacker. The config
   | `MaxTextLength` | 100,000 bytes | | `MaxRasterMemory` | 512 MB |
   | `MaxStyleBytes` | 2 MB | | `MaxWarnings` | 100 |
 
-  Lower them for a public endpoint: a card needs far less. Also bound how many renders run at once, because these limits are for each render.
-- **Network.** Off by default. With `Config.Remote`, only https is allowed, and loopback, private, link-local, carrier-grade NAT and cloud metadata addresses are blocked. The address is checked when connecting, so DNS rebinding doesn't get around it, and again for each redirect. Set `AllowHosts`: without it, anyone who controls the input can make your server send GET requests to any public website.
+  Text that stylesheets add with `content` counts too, and so does the total of inherited styles.
+
+  Lower them for a public endpoint: a card needs far less. Also bound how many renders run at once, because these limits are for each render. With the defaults, inputs made to waste memory took about 500 MB each in tests.
+- **Network.** Off by default. Images that aren't allowed are left out with a warning, or fail the render with `Config.Strict`. With `Config.Remote`, only https is allowed, and loopback, private, link-local, carrier-grade NAT and cloud metadata addresses are blocked. The address is checked when connecting, so DNS rebinding doesn't get around it, and again for each redirect. Set `AllowHosts`: without it, anyone who controls the input can make your server send GET requests to any public website.
 - **Files.** Nothing in the input can read a local file.
 - **Output.** Text and attributes are escaped. Scripts, event handlers, external references, `foreignObject`, animations and entities are removed from embedded and inline SVGs. Serve SVGs that come from untrusted input with `Content-Security-Policy: sandbox` anyway.
 - **Isolation.** Layout, text shaping and drawing are Rust compiled to WebAssembly, and run in [wazero](https://wazero.io) with a memory limit and without access to files, the network, the clock or the environment.
@@ -170,7 +191,7 @@ This compares with Satori, not with browsers. [parity](parity) has the tool and 
 
 ## Performance
 
-The [card at the top](examples/og-card.json), 1200 × 630, on an Apple M1 Pro:
+This [card](examples/og-card.json), 1200 × 630, on an Apple M1 Pro:
 
 | | |
 | --- | --- |
@@ -179,6 +200,16 @@ The [card at the top](examples/og-card.json), 1200 × 630, on an Apple M1 Pro:
 | Simpler cards, as in [examples/server](examples/server) | about 100 ms |
 
 The first render in a process takes about a second longer, to compile the WebAssembly. Keep one `Renderer`, and draw one image at startup if that matters.
+
+### Caching
+
+satori-go doesn't cache the images it draws, so keep them where it suits you: in memory, in a store or on a CDN. `PNG` returns bytes, and `SVG` a string. The same input gives the same image, unless a remote image changed.
+
+- **Renderer.** Make one at startup and share it. It holds the parsed fonts, and is safe for concurrent use.
+- **HTTP.** A `Cache-Control` header lets browsers and CDNs keep images, as in [examples/server](examples/server/main.go).
+- **Your own cache.** Make the key from all that changes the image: the content, the template, the theme, the size, the scale, and a version that you raise with a new design, new fonts or a new satori-go. Limit the size of the cache if visitors choose the text.
+- **Failed images.** A remote image that didn't load is left out with a warning. Don't cache a result that has one for long, or it stays that way.
+- **Remote images.** They're loaded again for each render. Load a logo that you use often once, and pass its bytes as the image.
 
 ## Design
 

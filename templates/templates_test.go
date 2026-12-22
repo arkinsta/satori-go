@@ -234,6 +234,86 @@ func TestList(t *testing.T) {
 	}
 }
 
+// TestWholeWords checks that ordinary words don't break, and that long titles
+// are cut off instead of getting lost.
+func TestWholeWords(t *testing.T) {
+	r, err := satori.New(satori.Config{Fonts: geist.Fonts()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	draw := func(d Template, title string) string {
+		result, err := r.SVG(context.Background(), d.Draw(Content{Title: title}), satori.Options{Width: Width, Height: Height, TextElements: true})
+		if err != nil {
+			t.Fatal(d.Name, err)
+		}
+		return result.SVG
+	}
+	for _, d := range All() {
+		for _, title := range []string{
+			"Christopher Lee", "Introducing Tidepool", "Announcing our Series B", "Understanding distributed systems", "Alexandra Montgomery",
+			"Performance improvements", "The state of infrastructure", "Accessibility matters", "Hello, world", "Internationalization guide",
+		} {
+			svg := draw(d, title)
+			for _, word := range strings.Fields(title) {
+				if !strings.Contains(svg, ">"+strings.Trim(word, ",")+"<") {
+					t.Errorf("%s: %q breaks in %q", d.Name, word, title)
+				}
+			}
+		}
+	}
+	long := strings.Repeat("We changed how the whole team works. ", 14)
+	for _, title := range []string{long, "*Really.* " + long, long + "*Really.*"} {
+		svg := draw(Template{Draw: Statement}, title)
+		if n := strings.Count(svg, "<text"); n < 50 || !strings.Contains(svg, "…") {
+			t.Errorf("%.20q: %d words, ellipsis: %v", title, n, strings.Contains(svg, "…"))
+		}
+	}
+}
+
+// TestContrast checks that all texts are readable in many themes.
+func TestContrast(t *testing.T) {
+	themes := []Theme{{}, Light, Dark}
+	for _, color := range []string{
+		"#ffffff", "white", "rgb(255, 255, 255)", "#fff8", "#fde047", "#f97316", "#8a8a8a", "#22a35a", "#4338ca", "navy", "oklch(0.7 0.15 200)", "black",
+	} {
+		themes = append(themes, Solid(color), Theme{Accent: color})
+	}
+	c := Content{Title: "Title", Text: "Text", Label: "Label", Author: "Author", Role: "Role", Date: "Date", Place: "Place", Action: "Action", Site: "Site"}
+	for _, theme := range themes {
+		c.Theme = theme
+		for _, d := range All() {
+			// The colors behind the text are the background, or one of an element
+			// around it.
+			var visit func(node any, color, behind string)
+			visit = func(node any, color, behind string) {
+				switch v := node.(type) {
+				case string:
+					if ratio := contrast(color, behind); ratio < 4.5 {
+						t.Errorf("%s with %+v: %q is %s on %s, %.2f", d.Name, theme, v, color, behind, ratio)
+					}
+				case []any:
+					for _, child := range v {
+						visit(child, color, behind)
+					}
+				case *satori.Node:
+					if v == nil {
+						return
+					}
+					s, _ := v.Props["style"].(style)
+					if value, ok := s["color"].(string); ok {
+						color = value
+					}
+					if value, ok := s["backgroundColor"].(string); ok {
+						behind = value
+					}
+					visit(v.Children, color, behind)
+				}
+			}
+			visit(d.Draw(c), "", "")
+		}
+	}
+}
+
 func TestEmphasis(t *testing.T) {
 	for in, want := range map[string]string{
 		"a": "a", "a *b* c": "a |b| c", "*a*": "|a|", "5 * 3": "5 * 3", "*a* 5 * 3": "|a| 5 * 3", "": "",
@@ -245,7 +325,7 @@ func TestEmphasis(t *testing.T) {
 }
 
 func TestIsLight(t *testing.T) {
-	for color, want := range map[string]bool{"#fff": true, "#facc15": true, "#000": false, "#1d3fe0": false, "#e4572e": false, "red": false, "#12": false, "": false} {
+	for color, want := range map[string]bool{"#fff": true, "#facc15": true, "#000": false, "#1d3fe0": false, "#e4572e": true, "white": true, "rgb(255, 255, 255)": true, "#ffffffff": true, "hsl(0 0% 100%)": true, "oklch(0.2 0.1 260)": false, "navy": false, "#12": true, "": true} {
 		if got := isLight(color); got != want {
 			t.Errorf("%q: %v", color, got)
 		}

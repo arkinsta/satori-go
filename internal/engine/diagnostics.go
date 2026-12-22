@@ -180,6 +180,12 @@ func diagnose(env *renderEnv, tree any, fonts []*FontFile) {
 				// SVG has other properties, which are kept for the renderer.
 				return
 			}
+			if n.Type == "table" {
+				env.warn(Warning{
+					Code: "unsupported-element", Path: n.Path, Message: "Tables aren't supported, so the cells are laid out like other text",
+					Suggestion: "Use elements with display: grid or flex",
+				})
+			}
 			style, _ := n.Props.Get("style").(*Obj)
 			for _, prop := range style.Keys() {
 				diagnoseProperty(env, n.Path, CSSPropertyName(prop))

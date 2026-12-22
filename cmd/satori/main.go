@@ -5,13 +5,13 @@ package main
 
 import (
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"image/color"
 	"io"
+	"math"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -24,6 +24,7 @@ import (
 	"github.com/arkinsta/satori-go"
 	"github.com/arkinsta/satori-go/fonts/geist"
 	"github.com/arkinsta/satori-go/fonts/geistmono"
+	"github.com/arkinsta/satori-go/internal/engine"
 	"github.com/arkinsta/satori-go/templates"
 )
 
@@ -108,6 +109,9 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	if *template != "" {
 		inputs = 0
 	}
+	if flags.NArg() > inputs && strings.HasPrefix(flags.Arg(inputs), "-") {
+		return fmt.Errorf("flags such as %s must come before the input", flags.Arg(inputs))
+	}
 	if flags.NArg() != inputs {
 		flags.Usage()
 		return errUsage
@@ -123,6 +127,23 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return errors.New("-set, -theme and -accent need -template")
 	}
 
+	for _, host := range hosts {
+		if strings.ContainsAny(host, "/: ") {
+			return fmt.Errorf("invalid -allow-host %q, it must be like example.com or *.example.com", host)
+		}
+	}
+	allowed := *remote || len(hosts) > 0
+	for _, f := range fields {
+		if _, value, _ := strings.Cut(f, "="); !allowed && *template != "" && isURL(value) && isImage(f) {
+			return fmt.Errorf("-set %q needs -allow-host or -allow-remote", f)
+		}
+	}
+	for name, value := range map[string]string{"theme": *look, "accent": *accent} {
+		if _, _, _, _, ok := engine.ParseColor(value); !ok && value != "" && !(name == "theme" && (value == "light" || value == "dark")) {
+			return fmt.Errorf("invalid -%s %q, it must be a color like #1d3fe0", name, value)
+		}
+	}
+
 	config := satori.Config{Strict: *strict, Limits: satori.Limits{Timeout: *timeout}}
 	if len(fonts) == 0 {
 		config.Fonts = geist.Fonts()
@@ -134,7 +155,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		}
 		config.Fonts = append(config.Fonts, font)
 	}
-	if *remote || len(hosts) > 0 {
+	if allowed {
 		config.Remote = &satori.RemotePolicy{AllowHosts: hosts}
 	}
 	if *theme != "" {
@@ -155,9 +176,13 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		options.Background = c
 	}
 	if *outFormat == "" {
-		*outFormat = "svg"
-		if strings.EqualFold(filepath.Ext(*output), ".png") {
+		switch strings.ToLower(filepath.Ext(*output)) {
+		case ".png":
 			*outFormat = "png"
+		case ".svg", "":
+			*outFormat = "svg"
+		default:
+			return fmt.Errorf("can't write %s, only .svg and .png, or set -to", *output)
 		}
 	}
 	if *outFormat != "svg" && *outFormat != "png" {
@@ -270,7 +295,7 @@ func templateCard(name string, fields []string, theme, accent string) (satori.El
 			}
 		default:
 			var image any = value
-			if !strings.HasPrefix(value, "data:") && !strings.HasPrefix(value, "https://") && !strings.HasPrefix(value, "http://") {
+			if !strings.HasPrefix(value, "data:") && !isURL(value) {
 				data, err := os.ReadFile(value)
 				if err != nil {
 					return nil, err
@@ -296,6 +321,16 @@ func templateCard(name string, fields []string, theme, accent string) (satori.El
 		content.Theme.Accent = accent
 	}
 	return list[i].Draw(content), nil
+}
+
+func isURL(s string) bool {
+	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://")
+}
+
+// isImage tells whether a -set is for an image.
+func isImage(field string) bool {
+	key, _, _ := strings.Cut(strings.ToLower(field), "=")
+	return key == "logo" || key == "avatar" || key == "image"
 }
 
 func detect(name string, data []byte) string {
@@ -338,20 +373,10 @@ func loadFont(spec string) (satori.Font, error) {
 }
 
 func parseColor(s string) (color.Color, error) {
-	h := strings.TrimPrefix(s, "#")
-	if len(h) == 3 || len(h) == 4 {
-		var long strings.Builder
-		for _, c := range h {
-			long.WriteString(strings.Repeat(string(c), 2))
-		}
-		h = long.String()
-	}
-	if len(h) == 6 {
-		h += "ff"
-	}
-	b, err := hex.DecodeString(h)
-	if err != nil || len(b) != 4 {
+	r, g, b, a, ok := engine.ParseColor(s)
+	if !ok {
 		return nil, fmt.Errorf("invalid color %q, it must be like #ff0000", s)
 	}
-	return color.NRGBA{b[0], b[1], b[2], b[3]}, nil
+	channel := func(c float64) uint8 { return uint8(math.Round(c * 255)) }
+	return color.NRGBA{channel(r), channel(g), channel(b), channel(a)}, nil
 }

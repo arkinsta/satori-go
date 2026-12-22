@@ -1,0 +1,21 @@
+# satori-go
+
+> Go library and command line that turn HTML and CSS into SVG and PNG images, such as Open Graph cards. A port of Vercel's Satori, with 24 ready-made templates.
+
+Import `github.com/arkinsta/satori-go`. Keep one `satori.Renderer`, render with `RenderPNG`, read its warnings, and look at the image.
+
+## Docs
+
+- [Guide for agents](https://raw.githubusercontent.com/arkinsta/satori-go/main/skills/satori-go/SKILL.md): complete programs, rules, fonts, images, CSS gotchas and troubleshooting
+- [Templates](https://raw.githubusercontent.com/arkinsta/satori-go/main/skills/satori-go/templates.md): which to use, their fields and themes
+- [README](https://raw.githubusercontent.com/arkinsta/satori-go/main/README.md): all supported CSS, security, limits and known gaps
+- [API reference](https://pkg.go.dev/github.com/arkinsta/satori-go)
+
+## Examples
+
+- [HTTP server](https://raw.githubusercontent.com/arkinsta/satori-go/main/examples/server/main.go): Open Graph images on request, with tight limits
+- [Card made with Go functions](https://raw.githubusercontent.com/arkinsta/satori-go/main/examples/basic/main.go)
+
+## Optional
+
+- [Rules for changing satori-go](https://raw.githubusercontent.com/arkinsta/satori-go/main/AGENTS.md)

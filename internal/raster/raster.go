@@ -12,6 +12,7 @@ import (
 	"image"
 	"image/color"
 	"runtime"
+	"strings"
 	"sync"
 
 	"github.com/tetratelabs/wazero"
@@ -127,7 +128,9 @@ func Render(ctx context.Context, svg string, o Options) (img *image.NRGBA, err e
 			if cause := context.Cause(ctx); cause != nil {
 				return 0, cause
 			}
-			return 0, fmt.Errorf("%w: %w", ErrRasterizer, err)
+			// Without the stack trace of the module.
+			message, _, _ := strings.Cut(err.Error(), "\n")
+			return 0, fmt.Errorf("%w: %s", ErrRasterizer, message)
 		}
 		if len(results) == 0 {
 			return 0, nil

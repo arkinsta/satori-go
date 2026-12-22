@@ -4,6 +4,7 @@
 package engine
 
 import (
+	"errors"
 	"math"
 	"regexp"
 	"slices"
@@ -276,6 +277,10 @@ func layout(element any, c *layoutContext) *layoutIter {
 	}
 
 	c.env.path = el.Path
+	// Every element has a copy of the custom properties that it inherits.
+	if c.env.computed += inheritedStyle.Len() + style.Len(); c.env.computed > maxComputedProperties {
+		abort(errors.New("the elements have too many styles in total, with inherited ones"))
+	}
 	computedStyle, newInheritableStyle := compute(c.env, node, typ, inheritedStyle, style, props, computeOptions{
 		onStyleError:     c.env.onStyleError,
 		convertColors:    c.env.convertColors,
@@ -396,6 +401,7 @@ func layout(element any, c *layoutContext) *layoutIter {
 			if counter, ok := child.(*Element); ok && counter.Type == "::counter" {
 				normalized[i] = getCounterText(c.counters, counter.Props.Str("name"),
 					counter.Props.Get("separator"), counter.Props.Str("counterStyle"))
+				c.env.charge(len(normalized[i].(string)), el.Path)
 			}
 		}
 		children = normalized

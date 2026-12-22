@@ -33,7 +33,7 @@ func centered(t Theme, p Content, largest, width float64) *satori.Node {
 	return div(style{"position": "relative", "display": "flex", "flexDirection": "column", "alignItems": "center", "textAlign": "center"},
 		picture(p.Logo, style{"height": 84, "maxWidth": 300, "objectFit": "contain", "marginBottom": 28}),
 		div(heading(t, p.Title, largest, 44, width, 2), p.Title),
-		text(p.Text, clamp(lines, style{"marginTop": 20, "fontSize": 30, "color": t.Muted, "maxWidth": width * 0.9, "textWrap": "balance"})))
+		text(p.Text, balanced(p.Text, lines, 30, width*0.9, style{"marginTop": 20, "color": t.Muted})))
 }
 
 var middle = style{"alignItems": "center", "justifyContent": "center"}
@@ -93,9 +93,10 @@ func Poster(p Content) *satori.Node {
 	if hasJoining(p.Title) {
 		title["letterSpacing"], title["lineHeight"] = 0, 1.2
 	}
+	// The text can run over the circle.
 	accent := t.Accent
-	if accent == t.Background {
-		accent = mix(t.Text, 18, t.Background)
+	if contrast(t.Text, accent) < 4.5 {
+		accent = blend(accent, 25, t.Background)
 	}
 	return canvas(t, p.Title, style{"justifyContent": "space-between", "padding": "52px 50px"},
 		div(style{"position": "absolute", far: 70, "bottom": -150, "width": 420, "height": 420, "borderRadius": "50%", "backgroundColor": accent}),
@@ -144,9 +145,17 @@ func Prompt(p Content) *satori.Node {
 // Contour is a name amid lines that spread out from it.
 func Contour(p Content) *satori.Node {
 	t := p.Theme.or(Theme{Background: "#eef1ee", Text: "#15201a", Muted: "#5d6b63", Accent: "#1c7c54"})
+	// The first line goes around the text.
+	first := 250
+	if lineCount(words(p.Title), fit(p.Title, 104, 44, 640, 2), 640) > 1 {
+		first += 100
+	}
+	if has(p.Logo) {
+		first += 100
+	}
 	var lines []any
 	for i := range 13 {
-		w, h := 660+i*92, 250+i*84
+		w, h := 720+i*92, first+i*84
 		lines = append(lines, div(style{
 			"position": "absolute", "left": (Width - w) / 2, "top": (Height - h) / 2, "width": w, "height": h, "boxSizing": "border-box",
 			"borderRadius": 125 + i*26, "border": "2px solid " + mix(t.Accent, max(14, 78-i*6), t.Background),
@@ -268,13 +277,18 @@ func Chart(p Content) *satori.Node {
 	if len(list) > 0 {
 		chart = div(style{"position": "absolute", "left": margin, "bottom": 0, "width": Width - 2*margin, "display": "flex", "alignItems": "flex-end", "gap": max(4, 16-len(list)/3)}, list...)
 	}
+	title := heading(t, p.Title, 190, 72, 720, 1)
+	if lineCount(words(p.Title), 72, 720) > 1 {
+		// Not a number.
+		title = heading(t, p.Title, 80, 44, 720, 2)
+	}
 	return canvas(t, p.Title, nil,
 		chart,
 		div(style{"position": "relative", "display": "flex", "justifyContent": "space-between", "alignItems": "center"},
 			orEmpty(text(p.Label, clamp(1, style{"fontSize": 32, "color": t.Muted, "maxWidth": 640}))), brand(p.Site, p.Logo, 28)),
 		div(style{"position": "relative", "display": "flex", "alignItems": "flex-end", "gap": 32, "marginTop": 12},
-			div(heading(t, p.Title, 190, 72, 720, 1), p.Title),
-			text(p.Text, clamp(3, style{"fontSize": 28, "color": t.Accent, "fontWeight": 500, "lineHeight": 1.3, "maxWidth": 320, "marginBottom": 26}))),
+			div(title, p.Title),
+			text(p.Text, clamp(3, style{"fontSize": 28, "color": t.label(), "fontWeight": 500, "lineHeight": 1.3, "maxWidth": 320, "marginBottom": 26}))),
 	)
 }
 

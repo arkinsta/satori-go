@@ -22,8 +22,9 @@ import (
 const (
 	// svgMaxNestedImages is how deep SVGs in data URIs of SVGs may be nested.
 	svgMaxNestedImages = 3
-	// svgMaxDepth is how deep the elements of an SVG may be nested.
-	svgMaxDepth = 500
+	// svgMaxDepth is how deep the elements of an SVG may be nested. The
+	// rasterizer runs out of stack a bit above 300.
+	svgMaxDepth = 250
 	svgNS       = "http://www.w3.org/2000/svg"
 )
 

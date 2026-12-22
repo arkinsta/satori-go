@@ -4,6 +4,7 @@ package engine
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 type treeBuilder struct {
 	limits     Limits
 	nodes      int
+	ctx        context.Context
 	text       int
 	styleBytes int
 }
@@ -28,6 +30,9 @@ func (b *treeBuilder) limit(name string, value, limit int, path string) {
 }
 
 func (b *treeBuilder) node(path string) {
+	if err := context.Cause(b.ctx); err != nil {
+		abort(err)
+	}
 	b.nodes++
 	b.limit("MaxNodes", b.nodes, b.limits.MaxNodes, path)
 }
@@ -81,9 +86,9 @@ type InvalidValue struct{ Type string }
 // Prepare converts a tree of Go values to one that Render takes: maps and
 // structs of the public package are already *Obj and *Element. It checks the
 // limits, and gives every element its path.
-func Prepare(tree any, limits Limits) (result any, err error) {
+func Prepare(ctx context.Context, tree any, limits Limits) (result any, err error) {
 	defer boundary(&err)
-	b := &treeBuilder{limits: limits}
+	b := &treeBuilder{ctx: ctx, limits: limits}
 	return b.convert(tree, "", "", 0), nil
 }
 
@@ -376,7 +381,7 @@ func (p *jsonParser) child(v any, path string) any {
 // ParseInlineStyle parses the declarations of a style attribute, e.g.
 // "color: red; margin: 0". Invalid ones are skipped, like in browsers.
 func ParseInlineStyle(css string) *Obj {
-	style := obj()
+	var entries []objEntry
 	for _, declaration := range splitCSS(css, ';') {
 		i := strings.IndexByte(declaration, ':')
 		if i <= 0 {
@@ -391,12 +396,10 @@ func ParseInlineStyle(css string) *Obj {
 		if name == "" || value == "" || strings.HasPrefix(name, "_") {
 			continue
 		}
-		name = CSSPropertyName(name)
-		// A repeated declaration is moved to the end, as the last one wins.
-		style.Delete(name)
-		style.Set(name, value)
+		entries = append(entries, objEntry{CSSPropertyName(name), value})
 	}
-	return style
+	// The last one of repeated declarations wins, in its position.
+	return cascadeEntries(entries)
 }
 
 // CSSPropertyName is the name of a CSS property in styles: background-color is
@@ -508,3 +511,12 @@ func SortDeclarations(names []string) {
 
 // longhandCount is how many properties a shorthand sets.
 func longhandCount(prop string) int { return len(longhandSets[prop]) }
+
+// ParseColor returns the channels of any CSS color, from 0 to 1.
+func ParseColor(value string) (r, g, b, a float64, ok bool) {
+	c := parseColor(jsTrim(value), "#000")
+	if c == nil {
+		return 0, 0, 0, 0, false
+	}
+	return c[0] / 255, c[1] / 255, c[2] / 255, c[3], true
+}

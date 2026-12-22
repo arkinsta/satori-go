@@ -73,6 +73,7 @@ func Render(ctx context.Context, tree any, o Options) (result *Result, err error
 	}
 	r.font = newFontLoader(r.env, o.Fonts)
 	diagnose(r.env, tree, o.Fonts)
+	defer r.env.prefetch(tree)()
 	svg, width, height := r.render(tree)
 	r.reportMissingGlyphs()
 	if limit := o.Limits.MaxOutputBytes; limit > 0 && len(svg) > limit {
@@ -202,6 +203,7 @@ func (r *renderer) render(tree any) (svg string, width, height float64) {
 // layOut applies the stylesheets and lays out the tree.
 func (r *renderer) layOut(element any, containers *containerQueries, vertical *verticalWriting) *renderPass {
 	o := &r.o
+	r.env.generated, r.env.parts, r.env.computed = 0, 0, 0
 	// Like in browsers, invalid declarations of stylesheets are dropped.
 	tree := applyStyleSheets(r.env, element, viewport{o.Width, o.Height}, styleValidation{
 		getError: func(name string, value any) error {

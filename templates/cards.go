@@ -4,6 +4,7 @@ package templates
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/arkinsta/satori-go"
@@ -75,7 +76,7 @@ func Launch(p Content) *satori.Node {
 		div(style{"display": "flex", "flexDirection": "column", "alignItems": "center"},
 			brandAbove(p.Site, p.Logo),
 			div(heading(t, p.Title, 148, 56, 1040, 2), p.Title),
-			text(p.Text, clamp(2, style{"marginTop": 28, "fontSize": 34, "lineHeight": 1.35, "maxWidth": 820, "textWrap": "balance"}))),
+			text(p.Text, balanced(p.Text, 2, 34, 820, style{"marginTop": 28, "lineHeight": 1.35}))),
 	)
 }
 
@@ -112,9 +113,9 @@ func Showcase(p Content) *satori.Node {
 		div(style{"position": "absolute", "top": 0, far: 0, "width": 360, "height": "100%", "backgroundColor": t.Accent}),
 		div(frame, content),
 		div(style{"display": "flex", "flexDirection": "column", "width": 490},
-			div(heading(t, p.Title, 76, 40, 490, 5), p.Title),
+			div(heading(t, p.Title, low(p.Title, 76, 40, 490, 290), 40, 490, 5), p.Title),
 			text(p.Text, clamp(3, style{"marginTop": 24, "color": t.Muted}))),
-		div(style{"display": "flex", "width": 490}, brand(p.Site, p.Logo, 32)),
+		div(style{"display": "flex", "width": 490}, brandIn(p.Site, p.Logo, 32, 400)),
 	)
 }
 
@@ -127,17 +128,18 @@ func Event(p Content) *satori.Node {
 		far = "left"
 	}
 	// One big line, or two smaller ones that leave room for the arches.
+	base := 416
 	title := heading(t, p.Title, 168, 104, 1072, 1)
 	if size, _ := title["fontSize"].(float64); size <= 104 {
-		title = heading(t, p.Title, 104, 56, 1072, 2)
+		title = heading(t, p.Title, 100, 56, 1072, 2)
+		base = 260
+		if hasJoining(p.Title) {
+			title = heading(t, p.Title, 84, 56, 1072, 2)
+		}
 	}
 	var arches []any
 	for i, color := range []string{t.Accent, shift(t.Accent, 0.1, 0.8, 50), shift(t.Accent, 0.02, 0.9, 130), t.Background} {
-		if t.Accent == t.Background && i%2 == 0 {
-			// Visible on a background in the same color.
-			color = mix(t.Text, 18+i*20, t.Background)
-		}
-		size := 416 - i*96
+		size := base - i*base*3/13
 		arches = append(arches, div(style{
 			"position": "absolute", "bottom": -size / 2, far: 272 - size/2, "width": size, "height": size,
 			"borderRadius": "50%", "backgroundColor": color,
@@ -150,7 +152,7 @@ func Event(p Content) *satori.Node {
 		}
 		s := clamp(2, style{"width": 320, "fontSize": 28, "lineHeight": 1.3, "fontWeight": 500})
 		if i == 2 {
-			s["textDecoration"], s["textUnderlineOffset"] = "underline", 6
+			s["textDecoration"], s["textUnderlineOffset"], s["lineClamp"] = "underline", 6, 1
 		}
 		facts = append(facts, div(s, fact))
 	}
@@ -175,27 +177,29 @@ func Statement(p Content) *satori.Node {
 	parts := emphasis(p.Title)
 	plain := strings.Join(parts, "")
 	// As large as fits in the height.
-	const height, lineHeight = 390.0, 1.14
-	lines, size := 2, 0.0
-	for n := 1; n <= 8; n++ {
-		largest := height / lineHeight / float64(n)
-		if n == 1 {
-			largest = 240 // e.g. a number
-		}
-		if s := fit(plain, min(largest, 240), 40, 1072, n); s > size {
+	const height = 390.0
+	lineHeight := 1.14
+	if hasJoining(plain) {
+		lineHeight = joinedLineHeight
+	}
+	lines, size := 1, 0.0
+	for n := 1; float64(n)*40*lineHeight <= height; n++ {
+		if s := fit(plain, min(height/lineHeight/float64(n), 240), 40, 1072, n); s >= size {
 			lines, size = n, s
 		}
 	}
 	s := heading(t, plain, size, size, 1072, lines)
-	// Lines with elements in them can't be clamped.
-	delete(s, "lineClamp")
-	s["maxHeight"], s["overflow"] = height, "hidden"
+	s["lineHeight"] = lineHeight
+	if len(parts) > 1 {
+		// Lines with elements in them can't be clamped, so the text is.
+		delete(s, "lineClamp")
+		parts = shorten(parts, size, 1072, lines)
+	}
 	var content []any
 	if len(parts) == 1 {
-		s["lineClamp"] = lines
-		content = []any{plain}
+		content = []any{parts[0]}
 	} else {
-		s["color"] = mix(t.Text, 42, t.Background)
+		s["color"] = faded(t.Text, 42, t.Background, 3)
 		for i, part := range parts {
 			if i%2 == 1 {
 				content = append(content, satori.El("span", satori.Props{"style": style{"color": t.Text}}, part))
@@ -218,6 +222,25 @@ func Statement(p Content) *satori.Node {
 		div(s, content...),
 		div(style{"display": "flex", "alignItems": "center", "justifyContent": "space-between"}, author, brand(p.Site, p.Logo, 28)),
 	)
+}
+
+// shorten cuts parts of a text off where it doesn't fit.
+func shorten(parts []string, size, width float64, lines int) []string {
+	fits := func(s string) bool { return lineCount(words(s), size, width) <= lines }
+	if fits(strings.Join(parts, "")) {
+		return parts
+	}
+	before := ""
+	for i, part := range parts {
+		if fits(before + part + "…") {
+			before += part
+			continue
+		}
+		list := []rune(part)
+		n := sort.Search(len(list), func(n int) bool { return !fits(before + string(list[:n+1]) + "…") })
+		return append(parts[:i:i], strings.TrimRight(string(list[:n]), " ,.;:")+"…")
+	}
+	return parts
 }
 
 // emphasis splits a text at pairs of asterisks: the parts with an odd index were

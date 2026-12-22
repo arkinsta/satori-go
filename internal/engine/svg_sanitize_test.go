@@ -397,7 +397,7 @@ func TestFetchImage(t *testing.T) {
 		"https://badsvg":  {data: `<svg/>`, typ: "image/svg+xml"},
 		"https://html":    {data: `<html/>`, typ: "text/html"},
 		"https://error":   {err: errors.New("the server responded with 404")},
-		"https://blocked": {err: errors.New("SSRF protection: no")},
+		"https://blocked": {err: &FatalError{Err: errors.New("blocked")}},
 	}
 	var warnings []string
 	calls := 0
@@ -437,8 +437,13 @@ func TestFetchImage(t *testing.T) {
 	if strings.Join(warnings, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got %q", warnings)
 	}
-	if err := tryCatch(func() { resolveImageData(env, "https://blocked") }); err == nil {
-		t.Error("a blocked URL isn't an error")
+	err := func() (err error) {
+		defer boundary(&err)
+		resolveImageData(env, "https://blocked")
+		return nil
+	}()
+	if err == nil || err.Error() != "blocked" {
+		t.Errorf("a fatal error doesn't end the render: %v", err)
 	}
 	if err := tryCatch(func() { resolveImageData(&renderEnv{}, "https://a") }); err == nil {
 		t.Error("no error without fetch")

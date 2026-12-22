@@ -573,7 +573,7 @@ func fetchImage(env *renderEnv, url string) (image resolvedImage) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	data, contentType, err := env.fetch(ctx, url)
+	data, contentType, err := env.load(ctx, url)
 	if err == nil {
 		checkImageBytes(env, len(data))
 		err = tryCatch(func() {
@@ -595,12 +595,12 @@ func fetchImage(env *renderEnv, url string) (image resolvedImage) {
 	if cause := context.Cause(ctx); cause != nil {
 		abort(cause)
 	}
-	// Limits end the render, and blocked URLs must fail closed to the caller.
+	// Limits end the render.
 	if limit := (*LimitError)(nil); errors.As(err, &limit) {
 		abort(err)
 	}
-	if strings.Contains(err.Error(), "SSRF protection") {
-		throwErr(err)
+	if fatal := (*FatalError)(nil); errors.As(err, &fatal) {
+		abort(fatal.Err)
 	}
 	imageWarn(env, "image-load-failed", "Can't load image %s: %s", url, err.Error())
 	return resolvedImage{}

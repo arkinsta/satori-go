@@ -18,10 +18,21 @@ type renderEnv struct {
 	fetch func(ctx context.Context, url string) (data []byte, contentType string, err error)
 	// images caches resolved images by their source.
 	images map[string]resolvedImage
-	ticks  int
+	// downloads are the images that prefetch loads.
+	downloads map[string]*download
+	ticks     int
+	// generated and parts are the size of the text that stylesheets add, and its
+	// number of pieces, see charge.
+	generated, parts int
+	// computed is how many properties the elements have, with inherited ones.
+	computed int
 	// path is of the element whose styles are being computed, for warnings.
 	path string
 }
+
+// maxComputedProperties is enough for thousands of elements that inherit
+// hundreds of custom properties.
+const maxComputedProperties = 2_000_000
 
 // tick aborts the render if its context is done. Call it in loops whose length
 // depends on the input.
@@ -35,6 +46,20 @@ func (e *renderEnv) tick() {
 	}
 	if err := context.Cause(e.ctx); err != nil {
 		abort(err)
+	}
+}
+
+// charge counts a piece of generated text against the limits of the input. A
+// short stylesheet can add a long text to every element.
+func (e *renderEnv) charge(size int, path string) {
+	e.tick()
+	e.generated += size
+	e.parts++
+	if limit := e.limits.MaxTextLength; limit > 0 && e.generated > limit {
+		abort(&LimitError{Limit: "MaxTextLength", Max: int64(limit), Path: path})
+	}
+	if limit := e.limits.MaxNodes; limit > 0 && e.parts > limit {
+		abort(&LimitError{Limit: "MaxNodes", Max: int64(limit), Path: path})
 	}
 }
 

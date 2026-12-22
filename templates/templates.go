@@ -12,7 +12,8 @@
 // Every template takes the same Content, and uses the fields it has a place for.
 // Only the title is needed, and what's missing leaves no gap. Titles get smaller as they get longer, and are cut off with an ellipsis
 // at last. Text starts at the right in right-to-left scripts. All text may come
-// from an untrusted source.
+// from an untrusted source. An image that can't be loaded or decoded fails the
+// render, so check those of users first, or draw the card again without it.
 //
 // The designs may change between versions before 1.0. To keep one as it is, copy
 // its code.
@@ -21,15 +22,16 @@ package templates
 import (
 	"fmt"
 	"math"
-	"strconv"
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/arkinsta/satori-go"
+	"github.com/arkinsta/satori-go/internal/engine"
 )
 
-// Width and Height are the size the templates are designed for, in px. Use
-// satori.Options.Scale for more pixels.
+// Width and Height are the size to draw templates at, in px. Others aren't
+// supported. For more pixels, use satori.Options.Scale.
 const (
 	Width  = 1200
 	Height = 630
@@ -71,8 +73,8 @@ var (
 	Dark  = Theme{Background: "#0e0f12", Text: "#f6f6f4", Muted: "#8d9099", Accent: "#7dd3a8"}
 )
 
-// Solid is a theme with a color as the background, e.g. "#1d3fe0", and text that
-// is readable on it.
+// Solid is a theme with a CSS color as the background, e.g. "#1d3fe0", and text
+// that is readable on it.
 func Solid(color string) Theme { return Theme{Background: color, Accent: color} }
 
 // or fills in what's missing from the theme of a template.
@@ -89,16 +91,42 @@ func (t Theme) or(d Theme) Theme {
 	if t.Accent == "" {
 		t.Accent = d.Accent
 	}
+	t.Background, t.Accent = opaque(t.Background), opaque(t.Accent)
 	if t.Text == "" {
 		t.Text = on(t.Background)
 	}
+	if t.Accent == t.Background {
+		// Visible, with a hint of the color.
+		t.Accent = blend(t.Text, 74, t.Background)
+	}
 	if t.Muted == "" {
-		t.Muted = mix(t.Text, 72, t.Background)
+		t.Muted = faded(t.Text, 72, t.Background, 4.5)
 	}
 	return t
 }
 
-// on is the color of text on a color.
+// label is the accent color for text: with more of the color of the text, until
+// it's readable.
+func (t Theme) label() string {
+	color := t.Accent
+	for percent := 10; contrast(color, t.Background) < 4.5 && percent <= 100; percent += 10 {
+		color = blend(t.Text, percent, t.Accent)
+	}
+	return color
+}
+
+// faded is a mix of a text color with the background that keeps some contrast.
+func faded(text string, percent int, background string, least float64) string {
+	color := blend(text, percent, background)
+	for contrast(color, background) < least && percent < 100 {
+		percent = min(percent+4, 100)
+		color = blend(text, percent, background)
+	}
+	return color
+}
+
+// on is the color of text on a color: black or white, whichever has more
+// contrast.
 func on(color string) string {
 	if isLight(color) {
 		return "#111111"
@@ -106,42 +134,59 @@ func on(color string) string {
 	return "#ffffff"
 }
 
-// isLight tells whether black text has more contrast than white on a hex color.
-// Other colors count as dark.
+// isLight tells whether black text has more contrast than white on a color. An
+// invalid one counts as light, because it isn't drawn.
 func isLight(color string) bool {
-	r, g, b, ok := parseHex(color)
-	if !ok {
-		return false
-	}
-	linear := func(c float64) float64 {
-		if c <= 0.04045 {
-			return c / 12.92
-		}
-		return math.Pow((c+0.055)/1.055, 2.4)
-	}
-	luminance := 0.2126*linear(r) + 0.7152*linear(g) + 0.0722*linear(b)
-	// A bit above the point of equal contrast, 0.18, because white looks better
-	// on saturated colors.
-	return luminance > 0.3
+	return contrast("#111111", color) >= contrast("#ffffff", color)
 }
 
-// parseHex parses a color like #f80 or #ff8800, with channels from 0 to 1.
-func parseHex(color string) (r, g, b float64, ok bool) {
-	h, found := strings.CutPrefix(color, "#")
-	if len(h) == 3 {
-		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+// contrast is the ratio of WCAG, from 1 to 21.
+func contrast(a, b string) float64 {
+	luminance := func(color string) float64 {
+		linear := func(c float64) float64 {
+			if c <= 0.04045 {
+				return c / 12.92
+			}
+			return math.Pow((c+0.055)/1.055, 2.4)
+		}
+		r, g, b := channels(color)
+		return 0.2126*linear(r) + 0.7152*linear(g) + 0.0722*linear(b)
 	}
-	n, err := strconv.ParseUint(h, 16, 32)
-	if !found || err != nil || len(h) != 6 {
-		return 0, 0, 0, false
+	x, y := luminance(a), luminance(b)
+	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+
+// channels are red, green and blue from 0 to 1, on white if the color is
+// transparent. An invalid color is white.
+func channels(color string) (r, g, b float64) {
+	r, g, b, a, ok := engine.ParseColor(color)
+	if !ok {
+		return 1, 1, 1
 	}
-	return float64(n>>16) / 255, float64(n>>8&255) / 255, float64(n&255) / 255, true
+	over := func(c float64) float64 { return min(max(c*a+1-a, 0), 1) }
+	return over(r), over(g), over(b)
+}
+
+// opaque is a color as hex. Invalid ones stay, so that there's a warning.
+func opaque(color string) string {
+	if _, _, _, _, ok := engine.ParseColor(color); !ok {
+		return color
+	}
+	return blend(color, 100, color)
+}
+
+// blend is a color with a percentage of a, and the rest of b, as hex.
+func blend(a string, percent int, b string) string {
+	r1, g1, b1 := channels(a)
+	r2, g2, b2 := channels(b)
+	mixed := func(x, y float64) int { return int(math.Round((x*float64(percent) + y*float64(100-percent)) * 2.55)) }
+	return fmt.Sprintf("#%02x%02x%02x", mixed(r1, r2), mixed(g1, g2), mixed(b1, b2))
 }
 
 // cooler is the direction, 1 or -1, in which the hue of a color gets to purple
 // first. Blends in the other one can get muddy.
 func cooler(color string) int {
-	r, g, b, _ := parseHex(color)
+	r, g, b := channels(color)
 	hue := math.Atan2(math.Sqrt(3)*(g-b), 2*r-g-b) * 180 / math.Pi
 	if hue > 110 || hue < -70 && hue > -180 {
 		return 1
@@ -200,19 +245,40 @@ func isRTL(s string) bool {
 
 // heading is the style of a title that fits in a width and a number of lines.
 func heading(t Theme, text string, largest, smallest, width float64, lines int) style {
+	size := fit(text, largest, smallest, width, lines)
 	s := style{
-		"display": "block", "fontSize": fit(text, largest, smallest, width, lines), "fontWeight": 400,
-		"lineHeight": 1.06, "letterSpacing": "-0.04em", "lineClamp": lines, "overflowWrap": "anywhere", "textWrap": "balance",
-		"maxWidth": width,
+		"display": "block", "fontSize": size, "fontWeight": 400, "lineHeight": 1.06, "letterSpacing": "-0.04em", "lineClamp": lines, "maxWidth": width,
 	}
+	wrap(s, text, size, width)
 	if hasJoining(text) {
 		// Spacing would tear joined letters apart, and they're taller.
-		s["letterSpacing"], s["lineHeight"] = 0, 1.25
+		s["letterSpacing"], s["lineHeight"] = 0, joinedLineHeight
 	}
 	if t.HeadingFont != "" {
 		s["fontFamily"] = t.HeadingFont
 	}
 	return s
+}
+
+const joinedLineHeight = 1.25
+
+// wrap balances lines, or lets words break if one is too long. Both at once
+// would also break words that fit.
+func wrap(s style, text string, size, width float64) {
+	if slices.Max(append(words(text), 0))*size > 0.9*width {
+		s["overflowWrap"] = "anywhere"
+	} else {
+		delete(s, "overflowWrap")
+		s["textWrap"] = "balance"
+	}
+}
+
+// balanced is the style of a sentence that isn't a title.
+func balanced(text string, lines int, size, width float64, s style) style {
+	result := clamp(lines, s)
+	result["fontSize"], result["maxWidth"] = size, width
+	wrap(result, text, size, width)
+	return result
 }
 
 func hasJoining(s string) bool {
@@ -221,14 +287,13 @@ func hasJoining(s string) bool {
 	})
 }
 
-// fit estimates the largest font size at which a text fits.
-func fit(text string, largest, smallest, width float64, lines int) float64 {
-	// The widths of the words, in em. Spaces are 0.
-	var words []float64
+// words estimates the widths of words, in em. Spaces are 0.
+func words(text string) []float64 {
+	var list []float64
 	word := 0.0
 	flush := func() {
 		if word > 0 {
-			words = append(words, word)
+			list = append(list, word)
 		}
 		word = 0
 	}
@@ -236,12 +301,12 @@ func fit(text string, largest, smallest, width float64, lines int) float64 {
 		switch {
 		case unicode.IsSpace(r):
 			flush()
-			if n := len(words); n > 0 && words[n-1] != 0 {
-				words = append(words, 0)
+			if n := len(list); n > 0 && list[n-1] != 0 {
+				list = append(list, 0)
 			}
 		case unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul):
 			flush()
-			words = append(words, 1)
+			list = append(list, 1)
 		case strings.ContainsRune("ilIjtf.,:;'’!|()[]", r):
 			word += 0.3
 		case unicode.IsUpper(r) || r == 'm' || r == 'w' || r == '%':
@@ -254,28 +319,55 @@ func fit(text string, largest, smallest, width float64, lines int) float64 {
 		}
 	}
 	flush()
-	fits := func(size float64) bool {
-		x, line := 0.0, 1
-		for _, w := range words {
-			if w == 0 {
-				x += 0.24 * size
-				continue
-			}
-			if w *= size; w > width {
-				return false
-			}
-			if x += w; x > width {
-				x = w
-				line++
-			}
+	return list
+}
+
+// lineCount estimates how many lines words take up.
+func lineCount(words []float64, size, width float64) int {
+	x, line := 0.0, 1
+	for _, w := range words {
+		if w == 0 {
+			x += 0.24 * size
+			continue
 		}
-		return line <= lines
+		w *= size
+		if x > 0 && x+w > width {
+			x = 0
+			line++
+		}
+		if x += w; x > width {
+			// A word that breaks.
+			line += int(x / width)
+			x = math.Mod(x, width)
+		}
 	}
+	return line
+}
+
+// fit estimates the largest font size at which a text fits, without breaking a
+// word.
+func fit(text string, largest, smallest, width float64, lines int) float64 {
+	list := words(text)
+	longest := slices.Max(append(list, 0))
 	size := largest
-	for size > smallest && !fits(size) {
+	for size > smallest && (longest*size > width || lineCount(list, size, width) > lines) {
 		size -= 4
 	}
 	return max(size, smallest)
+}
+
+// low is a largest font size, reduced for a text that would be taller than a
+// height.
+func low(text string, largest, smallest, width, height float64) float64 {
+	lineHeight := 1.06
+	if hasJoining(text) {
+		lineHeight = joinedLineHeight
+	}
+	list := words(text)
+	for largest > smallest && float64(lineCount(list, largest, width))*largest*lineHeight > height {
+		largest -= 4
+	}
+	return max(largest, smallest)
 }
 
 // clamp is the style of a text that isn't a title.
@@ -288,13 +380,15 @@ func clamp(lines int, s style) style {
 }
 
 // brand is a logo and a name, or nil.
-func brand(site string, logo any, size float64) any {
+func brand(site string, logo any, size float64) any { return brandIn(site, logo, size, 560) }
+
+func brandIn(site string, logo any, size, width float64) any {
 	if site == "" && !has(logo) {
 		return nil
 	}
 	return div(style{"display": "flex", "alignItems": "center", "gap": size * 0.4, "fontSize": size, "fontWeight": 500, "letterSpacing": "-0.02em", "lineHeight": 1.2},
 		picture(logo, style{"height": size * 1.5, "maxWidth": size * 8, "objectFit": "contain"}),
-		text(site, clamp(1, style{"maxWidth": 560})))
+		text(site, clamp(1, style{"maxWidth": width})))
 }
 
 func text(s string, st style) any {
