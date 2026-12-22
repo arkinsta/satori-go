@@ -1,0 +1,24 @@
+{
+  "type": "div",
+  "props": {
+    "style": { "display": "grid", "boxSizing": "border-box", "gridTemplateColumns": "repeat(3, 1fr)", "gap": 28, "width": "100%", "height": "100%", "padding": 56, "backgroundColor": "#f1f5f9", "color": "#0f172a", "fontFamily": "Geist" },
+    "children": [
+      { "type": "div", "props": { "style": { "display": "flex", "flexDirection": "column", "gap": 16, "padding": 36, "borderRadius": 24, "backgroundColor": "white", "boxShadow": "0 10px 30px rgba(15,23,42,.12)" }, "children": [
+        { "type": "div", "props": { "style": { "fontSize": 26, "color": "#64748b" }, "children": "Hobby" } },
+        { "type": "div", "props": { "style": { "fontSize": 72, "fontWeight": 700 }, "children": "$0" } },
+        { "type": "div", "props": { "style": { "fontSize": 24, "lineHeight": 1.5, "whiteSpace": "pre-wrap" }, "children": "1 project\nCommunity support\n100 images a day" } }
+      ] } },
+      { "type": "div", "props": { "style": { "display": "flex", "flexDirection": "column", "gap": 16, "padding": 36, "borderRadius": 24, "color": "white", "backgroundImage": "linear-gradient(160deg, #7c3aed, #db2777)", "boxShadow": "0 24px 48px rgba(124,58,237,.45)", "transform": "translateY(-16px)", "position": "relative", "overflow": "hidden" }, "children": [
+        { "type": "div", "props": { "style": { "position": "absolute", "top": 28, "right": -44, "width": 180, "textAlign": "center", "transform": "rotate(45deg)", "backgroundColor": "#facc15", "color": "#111", "fontSize": 18, "fontWeight": 700, "padding": "6px 0" }, "children": "POPULAR" } },
+        { "type": "div", "props": { "style": { "fontSize": 26, "opacity": 0.8 }, "children": "Pro" } },
+        { "type": "div", "props": { "style": { "fontSize": 72, "fontWeight": 700, "textShadow": "0 4px 12px rgba(0,0,0,.35)" }, "children": "$24" } },
+        { "type": "div", "props": { "style": { "fontSize": 24, "lineHeight": 1.5, "whiteSpace": "pre-wrap" }, "children": "Unlimited projects\nEmail support\n100,000 images a day" } }
+      ] } },
+      { "type": "div", "props": { "style": { "display": "flex", "flexDirection": "column", "gap": 16, "padding": 36, "borderRadius": 24, "border": "3px dashed #94a3b8" }, "children": [
+        { "type": "div", "props": { "style": { "fontSize": 26, "color": "#64748b" }, "children": "Enterprise" } },
+        { "type": "div", "props": { "style": { "fontSize": 48, "fontWeight": 700, "textDecoration": "underline", "textDecorationColor": "#7c3aed", "textDecorationThickness": 4 }, "children": "Let’s talk" } },
+        { "type": "div", "props": { "style": { "fontSize": 24, "lineHeight": 1.5, "whiteSpace": "pre-wrap" }, "children": "Single sign-on\nAudit logs\n99.99% uptime" } }
+      ] } }
+    ]
+  }
+}

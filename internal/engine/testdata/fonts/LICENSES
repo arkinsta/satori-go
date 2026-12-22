@@ -1,0 +1,17 @@
+These fonts are only used by tests. They're copies from the tests and benchmarks
+of Satori (https://github.com/vercel/satori).
+
+Roboto-Regular.ttf
+  Copyright 2011 Google Inc. Apache License 2.0,
+  http://www.apache.org/licenses/LICENSE-2.0
+
+The others are under the SIL Open Font License 1.1, https://openfontlicense.org
+
+Geist-Regular.otf, and Geist-Regular.woff which is the same font compressed
+  Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+Inter-HelloWorld.ttf, Inter-HelloWorld.woff2 (subsets)
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+NotoSansArabic-Regular.ttf
+  Copyright 2015-2020 Google LLC
+NotoSansHebrew-Regular.ttf
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/hebrew)

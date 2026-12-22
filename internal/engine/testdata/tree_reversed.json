@@ -1,0 +1,20 @@
+[
+{"c":[],"n":"list-item","r":0},
+{"c":[],"n":"x","r":0},
+{"c":[{"$e":"li","p":[]},{"$e":"li","p":[]},{"$e":"li","p":[]}],"n":"list-item","r":4},
+{"c":[{"$e":"li","p":[]},{"$e":"li","p":[]},{"$e":"li","p":[]}],"n":"x","r":0},
+{"c":[{"$e":"li","p":[["value",5]]},{"$e":"li","p":[]}],"n":"list-item","r":6},
+{"c":[{"$e":"li","p":[["value",5]]},{"$e":"li","p":[]}],"n":"x","r":0},
+{"c":[{"$e":"li","p":[["value","x"]]},{"$e":"li","p":[]},{"$e":"ul","p":[["children",{"$e":"li","p":[]}]]},{"$e":"div","p":[["children",[{"$e":"li","p":[]},[{"$e":"li","p":[]}]]]]}],"n":"list-item","r":5},
+{"c":[{"$e":"li","p":[["value","x"]]},{"$e":"li","p":[]},{"$e":"ul","p":[["children",{"$e":"li","p":[]}]]},{"$e":"div","p":[["children",[{"$e":"li","p":[]},[{"$e":"li","p":[]}]]]]}],"n":"x","r":0},
+{"c":[{"$e":"li","p":[["style",{"$o":[["display","none"]]}]]},{"$e":"li","p":[]}],"n":"list-item","r":2},
+{"c":[{"$e":"li","p":[["style",{"$o":[["display","none"]]}]]},{"$e":"li","p":[]}],"n":"x","r":0},
+{"c":[{"$e":"li","p":[["style",{"$o":[["counterIncrement","list-item -2"]]}]]},{"$e":"li","p":[["style",{"$o":[["counterIncrement","foo list-item"]]}]]}],"n":"list-item","r":3},
+{"c":[{"$e":"li","p":[["style",{"$o":[["counterIncrement","list-item -2"]]}]]},{"$e":"li","p":[["style",{"$o":[["counterIncrement","foo list-item"]]}]]}],"n":"x","r":0},
+{"c":[{"$e":"li","p":[["style",{"$o":[["counterSet","list-item 7"]]}]]},{"$e":"li","p":[]}],"n":"list-item","r":8},
+{"c":[{"$e":"li","p":[["style",{"$o":[["counterSet","list-item 7"]]}]]},{"$e":"li","p":[]}],"n":"x","r":0},
+{"c":[{"$e":"p","p":[["style",{"$o":[["counterIncrement","x 3 y"]]}]]},{"$e":"p","p":[["style",{"$o":[["counterReset","x"]]}],["children",{"$e":"p","p":[["style",{"$o":[["counterIncrement","x"]]}]]}]]},{"$e":"p","p":[["style",{"$o":[["counterSet","x"]]}]]}],"n":"list-item","r":0},
+{"c":[{"$e":"p","p":[["style",{"$o":[["counterIncrement","x 3 y"]]}]]},{"$e":"p","p":[["style",{"$o":[["counterReset","x"]]}],["children",{"$e":"p","p":[["style",{"$o":[["counterIncrement","x"]]}]]}]]},{"$e":"p","p":[["style",{"$o":[["counterSet","x"]]}]]}],"n":"x","r":-6},
+{"c":["a",null,{"$e":"$fragment","p":[["children",{"$e":"li","p":[]}]]}],"n":"list-item","r":2},
+{"c":["a",null,{"$e":"$fragment","p":[["children",{"$e":"li","p":[]}]]}],"n":"x","r":0}
+]

@@ -1,0 +1,11 @@
+{
+  "name": "satori-go-parity",
+  "private": true,
+  "description": "Development only: renders fixtures with the real Satori, to compare satori-go with it.",
+  "type": "module",
+  "dependencies": {
+    "react": "17.0.2",
+    "satori": "0.67.1",
+    "twrnc": "3.4.0"
+  }
+}

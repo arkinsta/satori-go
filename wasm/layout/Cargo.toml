@@ -1,0 +1,18 @@
+[package]
+name = "satori-go-layout"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Taffy layout, CSS parsing, WOFF2 decoding and shaping for satori-go. Derived from Satori's crates/layout."
+license = "MPL-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Taffy 0.14.0 with Satori's patches applied, see ../build.sh.
+taffy = { path = "../vendor/taffy", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "block_layout", "float_layout", "calc"] }
+cssparser = { version = "0.38", default-features = false }
+# Without `brotli-unsafe`: fonts can be attacker-controlled, so use the checked decoder.
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
+harfrust = { version = "0.16.1", default-features = false, features = ["std"] }

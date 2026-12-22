@@ -1,0 +1,7 @@
+wasm/target/
+wasm/vendor/
+/satori
+*.test
+/parity/node_modules
+/parity/out/
+.DS_Store

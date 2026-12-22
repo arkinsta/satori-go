@@ -1,0 +1,12 @@
+These fonts are only used to compare with Satori. They're copies from its tests
+(https://github.com/vercel/satori), named by their hash.
+
+Roboto: Copyright 2011 Google Inc., Apache License 2.0,
+http://www.apache.org/licenses/LICENSE-2.0
+
+The others are under the SIL Open Font License 1.1, https://openfontlicense.org:
+Geist and Geist Mono (Copyright 2024 The Geist Project Authors), subsets of
+Inter (Copyright 2016 The Inter Project Authors), Montserrat Subrayada
+(Copyright 2011 The Montserrat Project Authors), Noto Sans Arabic, Hebrew, JP,
+KR and SC (Copyright Google LLC, Adobe and The Noto Project Authors), and
+Playfair Display (Copyright 2017 The Playfair Display Project Authors).

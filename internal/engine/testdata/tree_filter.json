@@ -1,0 +1,6 @@
+[
+{"e":{"$e":"filter","p":[["id","red"],["colorInterpolationFilters","sRGB"],["children",{"$e":"feColorMatrix","p":[["type","matrix"],["values","0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"]]}]]},"r":"<filter id=\"idx\" color-interpolation-filters=\"sRGB\"><feColorMatrix type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\"/></filter>"},
+{"e":{"$e":"filter","p":[["id","goo"],["children",[{"$e":"feGaussianBlur","p":[["in","SourceGraphic"],["stdDeviation","10"],["result","blur"]]},{"$e":"feColorMatrix","p":[["in","blur"],["mode","matrix"],["values","1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 19 -9"],["result","goo"]]},{"$e":"feComposite","p":[["in","SourceGraphic"],["in2","goo"],["operator","atop"]]}]]]},"r":"<filter id=\"idx\"><feGaussianBlur in=\"SourceGraphic\" stdDeviation=\"10\" result=\"blur\"/><feColorMatrix in=\"blur\" mode=\"matrix\" values=\"1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 19 -9\" result=\"goo\"/><feComposite in=\"SourceGraphic\" in2=\"goo\" operator=\"atop\"/></filter>"},
+{"e":{"$e":"filter","p":[["id","x"],["children",{"$e":"feFlood","p":[["floodColor","currentColor"]]}]]},"r":"<filter id=\"idx\"><feFlood flood-color=\"blue\"/></filter>"},
+{"e":"<text> nodes are not currently supported, please convert them to <path>"}
+]

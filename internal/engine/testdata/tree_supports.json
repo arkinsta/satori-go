@@ -1,0 +1,19 @@
+[
+{"m":"(a:b)","r":true,"s":false},
+{"m":"not (a:b)","r":false,"s":true},
+{"m":"(a:b) and (c:d)","r":true,"s":false},
+{"m":"(a:b) or (c:d) and (e:f)","r":false,"s":false},
+{"m":"selector(x)","r":true,"s":true},
+{"m":"(selector(x))","r":true,"s":true},
+{"m":"font-tech(x)","r":false,"s":false},
+{"m":"(--a)","r":true,"s":true},
+{"m":"(--a:b)","r":true,"s":true},
+{"m":"(a)","r":false,"s":false},
+{"m":"((a:b))","r":true,"s":false},
+{"m":"(not (a:b))","r":false,"s":true},
+{"m":"","r":false,"s":false},
+{"m":"a:b","r":false,"s":false},
+{"m":"NOT (a:b)","r":false,"s":true},
+{"m":"(A : b)","r":true,"s":true},
+{"m":"((a:b) or (c))","r":true,"s":false}
+]

@@ -1,0 +1,10 @@
+[{"style":{"color":"red"},"result":null},
+{"style":{"color":"foo"},"result":null},
+{"style":{"width":"foo"},"result":"Invalid value \"foo\" for \"width\". Expected a number, \"auto\", or a percentage value (e.g., \"50%\")."},
+{"style":{"zIndex":"x","width":"foo"},"result":"Invalid `zIndex` value: \"x\". Expected an integer or \"auto\"."},
+{"style":{"color":"hsl(foo)"},"result":"Cannot read properties of null (reading 'values')"},
+{"style":{"display":"x"},"result":"Invalid value for CSS property \"display\". Allowed values: \"block\" | \"flow-root\" | \"list-item\" | \"flex\" | \"-webkit-flex\" | \"-webkit-box\" | \"grid\" | \"inline\" | \"inline-block\" | \"inline-flex\" | \"-webkit-inline-flex\" | \"inline-grid\" | \"contents\" | \"none\". Received: \"x\"."},
+{"style":{"order":1.5},"result":"Invalid value for CSS property \"order\": 1.5"},
+{"style":{"_x":1},"result":"Invalid style property: \"_x\""},
+{"style":{"transform":"x"},"result":"Invalid transform function: \"x\"."},
+{"style":{"textShadowRadius":"2px"},"result":"textShadowRadius.map is not a function"}]

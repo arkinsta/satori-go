@@ -1,0 +1,121 @@
+{
+ "Inter-HelloWorld.ttf": {
+  "glyphs": 10,
+  "upem": 2048,
+  "ascender": 1984,
+  "descender": -494,
+  "lineGap": 0,
+  "macStyle": 0,
+  "os2": [
+   1322,
+   400,
+   192,
+   1118
+  ],
+  "cmap": "42b44337164e55b517acb6fd4ccabec2200398912f62721d6dc139a03a3a4cf1",
+  "paths": "b09d48c1a0ad184ff4f2bfbef71d98bbd608cbead146221e1a35bbe977c5e3bb",
+  "hashes": []
+ },
+ "NotoSansArabic-Regular.ttf": {
+  "glyphs": 1637,
+  "upem": 1000,
+  "ascender": 1374,
+  "descender": -738,
+  "lineGap": 0,
+  "macStyle": 0,
+  "os2": [
+   850,
+   250,
+   320,
+   325
+  ],
+  "cmap": "387d10c3ba841b8f66d785d4d2307723400d3131edce0a50fc955906a748dc29",
+  "paths": "e565a8baf2f15e71f6ed18f0b25923854baea7103ca922dae6271a6f148b46e3",
+  "hashes": []
+ },
+ "NotoSansHebrew-Regular.ttf": {
+  "glyphs": 485,
+  "upem": 1000,
+  "ascender": 1068,
+  "descender": -292,
+  "lineGap": 0,
+  "macStyle": 0,
+  "os2": [
+   550,
+   250,
+   192,
+   536
+  ],
+  "cmap": "15a62c4f8eca024f4da67425fa57fef3151aff160293c427a66e265424b14de1",
+  "paths": "0ef5b16e0d68f2cde572e48cf4ccea8f1915c5f1943abfa63821e069fe6c369e",
+  "hashes": []
+ },
+ "Roboto-Regular.ttf": {
+  "glyphs": 1294,
+  "upem": 2048,
+  "ascender": 1900,
+  "descender": -500,
+  "lineGap": 0,
+  "macStyle": 0,
+  "os2": [
+   1158,
+   400,
+   64,
+   1082
+  ],
+  "cmap": "b353cb89f9e37c7e84651056048d3058a4e695812ea38aa3520cd9e4342f8f7e",
+  "paths": "498029e8394f7d67b7e02b8d29e1a1173bc57224d2fd73d7c70b10f46464cba5",
+  "hashes": []
+ },
+ "Geist-Regular.otf": {
+  "glyphs": 683,
+  "upem": 1000,
+  "ascender": 920,
+  "descender": -220,
+  "lineGap": 100,
+  "macStyle": 0,
+  "os2": [
+   589,
+   400,
+   192,
+   530
+  ],
+  "cmap": "49f206937bdc263d943333f139e47809c92b8d22cd21d18c20cdb3f92ec96a45",
+  "paths": "30e1c44808db8a30b271f2c79ae71f0dfc7406aeccc0f5925be6330d2fa2ad2b",
+  "hashes": []
+ },
+ "Geist-Regular.woff": {
+  "glyphs": 683,
+  "upem": 1000,
+  "ascender": 920,
+  "descender": -220,
+  "lineGap": 100,
+  "macStyle": 0,
+  "os2": [
+   589,
+   400,
+   192,
+   530
+  ],
+  "cmap": "49f206937bdc263d943333f139e47809c92b8d22cd21d18c20cdb3f92ec96a45",
+  "paths": "30e1c44808db8a30b271f2c79ae71f0dfc7406aeccc0f5925be6330d2fa2ad2b",
+  "hashes": []
+ },
+ "Inter-HelloWorld.woff2": {
+  "glyphs": 10,
+  "upem": 2048,
+  "ascender": 1984,
+  "descender": -494,
+  "lineGap": 0,
+  "macStyle": 0,
+  "os2": [
+   1322,
+   400,
+   192,
+   1118
+  ],
+  "cmap": "42b44337164e55b517acb6fd4ccabec2200398912f62721d6dc139a03a3a4cf1",
+  "paths": "b09d48c1a0ad184ff4f2bfbef71d98bbd608cbead146221e1a35bbe977c5e3bb",
+  "hashes": []
+ }
+}
