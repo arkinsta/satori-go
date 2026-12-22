@@ -31,6 +31,15 @@ func TestRun(t *testing.T) {
 		{args: []string{"missing.html"}, fails: "missing.html"},
 		{args: nil, fails: "usage", stderr: "Usage:"},
 		{args: []string{"-nope"}, fails: "usage", stderr: "Usage:"},
+		{args: []string{"-template", "article", "-set", "title=Hi", "-set", "logo=../../examples/output/basic.png", "-theme", "dark"}, stdout: "<svg"},
+		{args: []string{"-template", "event", "-set", "title=Hi", "-accent", "#0f0"}, stdout: "<svg"},
+		{args: []string{"-template", "event"}, fails: "title, text, date"},
+		{args: []string{"-template", "event", "-set", "theme=x"}, fails: "invalid -set"},
+		{args: []string{"-template", "event", "-set", "values=1"}, fails: "invalid -set"},
+		{args: []string{"-template", "chart", "-set", "title=9", "-set", "values=1, 2.5"}, stdout: "<svg"},
+		{args: []string{"-template", "chart", "-set", "values=1,x"}, fails: "want numbers"},
+		{args: []string{"-template", "nope"}, fails: "article, launch"},
+		{args: []string{"-theme", "dark", "-"}, fails: "need -template"},
 		{args: []string{"-o", out, "../../examples/tailwind.json"}},
 	} {
 		var stdout, stderr bytes.Buffer

@@ -3,7 +3,7 @@
 // Command server draws cards over HTTP, with text from the query string:
 //
 //	go run ./examples/server
-//	open "http://localhost:8080/og?title=Hello&author=Ama"
+//	open "http://localhost:8080/og?title=Hello&author=Emma"
 package main
 
 import (

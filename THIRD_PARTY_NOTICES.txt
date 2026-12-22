@@ -23,7 +23,7 @@ one that applies here is included.
 - github.com/tetratelabs/wazero v1.12.0 (Apache-2.0): Go module
 - golang.org/x/net v0.65.0 (BSD-3-Clause): Go module
 - golang.org/x/sys v0.51.0 (BSD-3-Clause): Go module
-- Geist (OFL-1.1): The font in fonts/geist
+- Geist and Geist Mono (OFL-1.1): The fonts in fonts/geist and fonts/geistmono
 - adler2 2.0.1 (0BSD OR MIT OR Apache-2.0): Compiled into internal/wasm
 - alloc-no-stdlib 3.0.0 (BSD-3-Clause): Compiled into internal/wasm
 - arrayref 0.3.9 (BSD-2-Clause): Compiled into internal/wasm

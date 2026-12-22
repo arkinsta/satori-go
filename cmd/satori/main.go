@@ -15,12 +15,16 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/arkinsta/satori-go"
 	"github.com/arkinsta/satori-go/fonts/geist"
+	"github.com/arkinsta/satori-go/fonts/geistmono"
+	"github.com/arkinsta/satori-go/templates"
 )
 
 const usage = `satori turns HTML or JSON element trees into SVG and PNG images.
@@ -34,6 +38,11 @@ with -format. The output format is the extension of -o.
 
 	satori -width 1200 -height 630 -o card.png card.html
 	satori -font Inter.ttf -font Inter-Bold.ttf -tailwind -o card.svg card.html
+
+Instead of an input, -template draws a ready-made card with the fields of -set.
+Without -set, it lists the fields. Images are files or URLs.
+
+	satori -template article -set title="Hello" -set author=Emma -theme dark -o card.png
 
 Flags:
 `
@@ -66,10 +75,14 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		fmt.Fprint(stderr, usage)
 		flags.PrintDefaults()
 	}
-	var fonts, hosts listFlag
+	var fonts, hosts, fields listFlag
+	flags.Var(&fields, "set", "`field=value` of the template, can be repeated")
 	flags.Var(&fonts, "font", "font `file` (TTF, OTF, WOFF or WOFF2), can be repeated; its name, weight and\nstyle are read from it, or set them like \"Inter:700:italic=file.ttf\" (default Geist)")
 	flags.Var(&hosts, "allow-host", "load remote images from this `host`, e.g. \"example.com\" or \"*.example.com\", can be repeated")
 	var (
+		template   = flags.String("template", "", "ready-made card by `name`: "+strings.Join(templateNames(), ", "))
+		look       = flags.String("theme", "", "theme of the template: light, dark, or a `color` like #1d3fe0 for the background")
+		accent     = flags.String("accent", "", "accent `color` of the template")
 		output     = flags.String("o", "-", "output `file`, .svg or .png; \"-\" is SVG on standard output")
 		width      = flags.Float64("width", 1200, "width in px, 0 for the size of the content")
 		height     = flags.Float64("height", 630, "height in px, 0 for the size of the content")
@@ -91,11 +104,24 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		}
 		return errUsage
 	}
-	if flags.NArg() != 1 {
+	inputs := 1
+	if *template != "" {
+		inputs = 0
+	}
+	if flags.NArg() != inputs {
 		flags.Usage()
 		return errUsage
 	}
 	input := flags.Arg(0)
+	var card satori.Element
+	if *template != "" {
+		var err error
+		if card, err = templateCard(*template, fields, *look, *accent); err != nil {
+			return err
+		}
+	} else if len(fields) > 0 || *look != "" || *accent != "" {
+		return errors.New("-set, -theme and -accent need -template")
+	}
 
 	config := satori.Config{Strict: *strict, Limits: satori.Limits{Timeout: *timeout}}
 	if len(fonts) == 0 {
@@ -138,32 +164,16 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return fmt.Errorf("unknown output format %q", *outFormat)
 	}
 
-	var data []byte
-	var err error
-	if input == "-" {
-		data, err = io.ReadAll(io.LimitReader(stdin, int64(satori.DefaultLimits().MaxInputBytes)+1))
-	} else {
-		data, err = os.ReadFile(input)
+	if *template == "code" {
+		config.Fonts = append(config.Fonts, geistmono.Fonts()...)
 	}
-	if err != nil {
-		return err
-	}
-	if *format == "" {
-		*format = detect(input, data)
-	}
-
 	renderer, err := satori.New(config)
 	if err != nil {
 		return err
 	}
-	var element satori.Element
-	switch *format {
-	case "json":
-		element, err = renderer.ParseJSON(data)
-	case "html":
-		element, err = renderer.ParseHTML(string(data), satori.HTMLOptions{TailwindClasses: *tailwind})
-	default:
-		err = fmt.Errorf("unknown input format %q", *format)
+	element := card
+	if element == nil {
+		element, err = readInput(renderer, input, *format, *tailwind, stdin)
 	}
 	if err != nil {
 		return err
@@ -197,6 +207,95 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return err
 	}
 	return os.WriteFile(*output, out, 0o644)
+}
+
+func readInput(r *satori.Renderer, input, format string, tailwind bool, stdin io.Reader) (satori.Element, error) {
+	var data []byte
+	var err error
+	if input == "-" {
+		data, err = io.ReadAll(io.LimitReader(stdin, int64(satori.DefaultLimits().MaxInputBytes)+1))
+	} else {
+		data, err = os.ReadFile(input)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if format == "" {
+		format = detect(input, data)
+	}
+	switch format {
+	case "json":
+		return r.ParseJSON(data)
+	case "html":
+		return r.ParseHTML(string(data), satori.HTMLOptions{TailwindClasses: tailwind})
+	}
+	return nil, fmt.Errorf("unknown input format %q", format)
+}
+
+func templateNames() []string {
+	var names []string
+	for _, t := range templates.All() {
+		names = append(names, t.Name)
+	}
+	return names
+}
+
+func templateCard(name string, fields []string, theme, accent string) (satori.Element, error) {
+	list := templates.All()
+	i := slices.IndexFunc(list, func(t templates.Template) bool { return t.Name == name })
+	if i < 0 {
+		return nil, fmt.Errorf("unknown template %q, the templates are %s", name, strings.Join(templateNames(), ", "))
+	}
+	names := strings.ToLower(strings.Join(list[i].Fields, ", "))
+	if len(fields) == 0 {
+		return nil, fmt.Errorf("set the content of %s with -set field=value, the fields are %s", name, names)
+	}
+	var content templates.Content
+	for _, f := range fields {
+		key, value, ok := strings.Cut(f, "=")
+		n := slices.IndexFunc(list[i].Fields, func(s string) bool { return strings.EqualFold(s, key) })
+		if !ok || n < 0 {
+			return nil, fmt.Errorf("invalid -set %q, the fields of %s are %s", f, name, names)
+		}
+		switch field := reflect.ValueOf(&content).Elem().FieldByName(list[i].Fields[n]); field.Kind() {
+		case reflect.String:
+			field.SetString(value)
+		case reflect.Slice:
+			for _, s := range strings.Split(value, ",") {
+				number, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+				if err != nil {
+					return nil, fmt.Errorf("invalid -set %q, want numbers like 1,2.5,3", f)
+				}
+				content.Values = append(content.Values, number)
+			}
+		default:
+			var image any = value
+			if !strings.HasPrefix(value, "data:") && !strings.HasPrefix(value, "https://") && !strings.HasPrefix(value, "http://") {
+				data, err := os.ReadFile(value)
+				if err != nil {
+					return nil, err
+				}
+				image = data
+			}
+			field.Set(reflect.ValueOf(image))
+		}
+	}
+	switch theme {
+	case "":
+	case "light":
+		content.Theme = templates.Light
+	case "dark":
+		content.Theme = templates.Dark
+	default:
+		content.Theme = templates.Solid(theme)
+	}
+	if name == "code" {
+		content.Theme.CodeFont = "Geist Mono"
+	}
+	if accent != "" {
+		content.Theme.Accent = accent
+	}
+	return list[i].Draw(content), nil
 }
 
 func detect(name string, data []byte) string {

@@ -50,6 +50,34 @@ Errors of an element are a `*satori.NodeError` with its path, such as `div > p[1
 
 Complete programs are in [examples](examples).
 
+## Templates
+
+The [templates](templates) package has 24 ready-made cards, for 1200 × 630:
+
+```go
+card := templates.Article(templates.Content{
+	Title: "How we cut image rendering to 12 ms", Site: "Northwind", Author: "Emma Clarke", Theme: templates.Dark,
+})
+png, err := r.PNG(ctx, card, satori.Options{Width: templates.Width, Height: templates.Height})
+```
+
+| | | |
+| --- | --- | --- |
+| ![article](templates/testdata/article.png) `Article`: posts, news, documentation | ![launch](templates/testdata/launch.png) `Launch`: products and releases, on a blend of colors | ![showcase](templates/testdata/showcase.png) `Showcase`: a picture that runs off the edge |
+| ![event](templates/testdata/event.png) `Event`: conferences and meetups, with the facts in columns | ![statement](templates/testdata/statement.png) `Statement`: quotes, with *words* that stand out | ![ticket](templates/testdata/ticket.png) `Ticket`: a personal ticket or badge |
+| ![book](templates/testdata/book.png) `Book`: books, papers, reports, with a cover | ![browser](templates/testdata/browser.png) `Browser`: a website or web app in a window | ![phone](templates/testdata/phone.png) `Phone`: a mobile app on a phone |
+| ![tiles](templates/testdata/tiles.png) `Tiles`: design systems and suites, amid tiles | ![poster](templates/testdata/poster.png) `Poster`: one huge word | ![photo](templates/testdata/photo.png) `Photo`: a title on a photo |
+| ![inset](templates/testdata/inset.png) `Inset`: a photo in a field of color | ![prompt](templates/testdata/prompt.png) `Prompt`: assistants and search, with an input | ![contour](templates/testdata/contour.png) `Contour`: a name amid lines |
+| ![confetti](templates/testdata/confetti.png) `Confetti`: a name amid shapes | ![pixels](templates/testdata/pixels.png) `Pixels`: a title above rising pixels | ![corners](templates/testdata/corners.png) `Corners`: two phrases in opposite corners |
+| ![stack](templates/testdata/stack.png) `Stack`: issues, collections, layers | ![chart](templates/testdata/chart.png) `Chart`: a number and its bars | ![code](templates/testdata/code.png) `Code`: libraries and tools, with a snippet |
+| ![frame](templates/testdata/frame.png) `Frame`: a title in a fine frame, with details at the corners | ![beam](templates/testdata/beam.png) `Beam`: a title beside rays of light | ![profile](templates/testdata/profile.png) `Profile`: a person |
+
+- They all take the same `templates.Content`, and use the fields they have a place for. `templates.All()` lists them with their fields. Only the title is needed.
+- Each has its own colors. Change them with `Theme`: `templates.Light`, `templates.Dark`, or `templates.Solid("#4338ca")` for a theme from one color. `Accent` is the color of your brand.
+- Long titles get smaller, then end with an ellipsis. Cards are mirrored for right-to-left scripts, which need a font of yours.
+- For `Code`, add the font of `fonts/geistmono` to the renderer, and set `CodeFont: "Geist Mono"`.
+- The designs may change between versions before 1.0. To keep one as it is, copy its code.
+
 ## Command line
 
 ```
@@ -57,6 +85,7 @@ satori -o card.png examples/og-card.json
 satori -width 800 -height 400 -scale 2 -o card.png page.html
 cat page.html | satori -font Inter.ttf -font Inter-Bold.ttf -tailwind - > card.svg
 satori -allow-host images.example.com -o card.png page.html
+satori -template event -set title="Harbour Conf" -set date="8 October" -accent "#ff7a59" -o card.png
 ```
 
 `satori -help` lists the flags. Warnings go to standard error.
