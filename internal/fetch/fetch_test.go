@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/arkinsta/satori-go/internal/slow"
 )
 
 func TestIsPublic(t *testing.T) {
@@ -77,7 +79,7 @@ func TestServer(t *testing.T) {
 	mux.HandleFunc("/loop", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/loop", 302) })
 	mux.HandleFunc("/file", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "file:///etc/passwd", 302) })
 	mux.HandleFunc("/host", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "http://other.test/", 302) })
-	c := New(Policy{AllowHTTP: true, AllowPrivateNetworks: true, AllowHosts: []string{"127.0.0.1"}, MaxBytes: 1000, Timeout: 300 * time.Millisecond})
+	c := New(Policy{AllowHTTP: true, AllowPrivateNetworks: true, AllowHosts: []string{"127.0.0.1"}, MaxBytes: 1000, Timeout: 300 * time.Millisecond * slow.Factor})
 	data, typ, err := c.Fetch(context.Background(), s.URL+"/ok")
 	if err != nil || string(data) != "data" || typ != "image/png" {
 		t.Fatal(data, typ, err)

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/arkinsta/satori-go/internal/slow"
 )
 
 // The expected results in testdata/shapes_*.json are those of the original
@@ -539,7 +541,7 @@ func TestShapesLinearTime(t *testing.T) {
 			}
 			t.Errorf("%s: %v", name, err)
 		}
-		if took := time.Since(start); took > 5*time.Second {
+		if took := time.Since(start); took > 5*time.Second*slow.Factor {
 			t.Errorf("%s took %v", name, took)
 		} else {
 			t.Logf("%s took %v", name, took)

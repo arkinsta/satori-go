@@ -15,11 +15,13 @@ import (
 
 	"github.com/arkinsta/satori-go"
 	"github.com/arkinsta/satori-go/fonts/geist"
+	"github.com/arkinsta/satori-go/internal/slow"
 )
 
 func hostileRenderer(t *testing.T, c satori.Config) *satori.Renderer {
 	t.Helper()
 	c.Fonts = geist.Fonts()
+	c.Limits.Timeout = 15 * time.Second * slow.Factor
 	r, err := satori.New(c)
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +52,7 @@ func TestGeneratedText(t *testing.T) {
 		if !errors.As(err, &limit) {
 			t.Errorf("%s: %v", name, err)
 		}
-		if d := time.Since(start); d > 5*time.Second {
+		if d := time.Since(start); d > 5*time.Second*slow.Factor {
 			t.Errorf("%s took %v", name, d)
 		}
 	}
@@ -68,7 +70,7 @@ func TestRepeatedDeclarations(t *testing.T) {
 	if _, err := r.ParseHTML("<b style='"+list.String()+list.String()+"'>x</b>", satori.HTMLOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if d := time.Since(start); d > 5*time.Second {
+	if d := time.Since(start); d > 5*time.Second*slow.Factor {
 		t.Errorf("took %v", d)
 	}
 	tree, err := r.ParseHTML(`<b style="color:red;width:1px;color:blue">x</b>`, satori.HTMLOptions{})

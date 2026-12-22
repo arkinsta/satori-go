@@ -1,5 +1,7 @@
 # satori-go
 
+[![CI](https://github.com/arkinsta/satori-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/arkinsta/satori-go/actions/workflows/ci.yml?query=branch%3Amain)
+
 ![satori-go by arkinsta: beautiful images, straight from Go](examples/output/banner.png)
 
 HTML and CSS to SVG and PNG images in Go, without Node.js, a browser or cgo. It's a port of Vercel's [Satori](https://github.com/vercel/satori), made for Open Graph cards and other images that a server generates.

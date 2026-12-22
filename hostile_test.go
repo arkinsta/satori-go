@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/arkinsta/satori-go"
+	"github.com/arkinsta/satori-go/internal/slow"
 )
 
 // TestHostile renders inputs that are made to use much time or memory. They may
@@ -79,7 +80,7 @@ func TestHostile(t *testing.T) {
 				t.Errorf("internal error: %v", err)
 			}
 			// The race detector makes checks for the timeout rarer.
-			if elapsed > 4*timeout {
+			if elapsed > 4*timeout*slow.Factor {
 				t.Errorf("stopped after %v", elapsed)
 			}
 			message := fmt.Sprint(err)

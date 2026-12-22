@@ -26,13 +26,14 @@ import (
 
 	"github.com/arkinsta/satori-go"
 	"github.com/arkinsta/satori-go/fonts/geist"
+	"github.com/arkinsta/satori-go/internal/slow"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden images")
 
 func renderer(t testing.TB, change func(*satori.Config)) *satori.Renderer {
 	t.Helper()
-	c := satori.Config{Fonts: geist.Fonts()}
+	c := satori.Config{Fonts: geist.Fonts(), Limits: satori.Limits{Timeout: 15 * time.Second * slow.Factor}}
 	if change != nil {
 		change(&c)
 	}
@@ -297,7 +298,7 @@ func TestCancellation(t *testing.T) {
 	if _, err := quick.PNG(context.Background(), parent, satori.Options{Width: 1000, Height: 1000}); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("deadline: %v", err)
 	}
-	if d := time.Since(start); d > 2*time.Second {
+	if d := time.Since(start); d > 2*time.Second*slow.Factor {
 		t.Errorf("stopped after %v", d)
 	}
 	// The renderer still works.
@@ -533,7 +534,7 @@ func TestFontMetadata(t *testing.T) {
 }
 
 func fuzzRender(t *testing.T, r *satori.Renderer, e satori.Element) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second*slow.Factor)
 	defer cancel()
 	result, err := r.SVG(ctx, e, satori.Options{Width: 200, Height: 100})
 	var internal *satori.InternalError
